@@ -1,0 +1,54 @@
+import pandas as pd,numpy as np,json,re
+d=pd.read_csv('data/pbp.csv.gz',low_memory=False).copy()
+d['dropback']=d['pass']
+d=d[d.season_type=='REG']; WK=int(d.week.max())
+L=dict(LA='LAR')
+def base(r):
+    home=r.posteam==r.home_team; sp=r.spread_line if home else -r.spread_line
+    return dict(q=int(r.qtr),t=int(r.quarter_seconds_remaining),sd=int(r.score_differential),pt=int(r.posteam_timeouts_remaining),dt=int(r.defteam_timeouts_remaining),spread=float(sp),total=float(r.total_line),home=int(home),out=bool(r.roof=='outdoors'),recv=bool((r.home_opening_kickoff==0) if home else (r.home_opening_kickoff==1)))
+rows=[];skip=0
+need=['posteam','score_differential','spread_line','total_line','posteam_timeouts_remaining','defteam_timeouts_remaining']
+f=d[(d.down==4)&(d.qtr<=4)&(d.game_seconds_remaining>15)].dropna(subset=need+['ydstogo','yardline_100'])
+for r in f.itertuples():
+    pn=str(r.play_type_nfl); desc=str(r.desc)
+    if pn=='PUNT' : ch='punt'
+    elif pn=='FIELD_GOAL': ch='fg'
+    elif r.aborted_play==1 and 'Punt formation' in desc: ch='punt'
+    elif (r.rush==1 or r.dropback==1) and r.play_type not in('no_play','qb_kneel','qb_spike'): ch='go'
+    else: skip+=1; continue
+    b=base(r); ok=None
+    if ch=='go': ok=bool(r.fourth_down_converted==1 or r.touchdown==1 and r.td_team==r.posteam)
+    if ch=='fg': ok=r.field_goal_result=='made'
+    b.update(k='4',ytg=int(r.ydstogo),yl=int(r.yardline_100),ch=ch,ok=ok); rows.append((r,b))
+p=d[(d.qtr<=4)&((d.two_point_attempt==1)|(d.extra_point_attempt==1))].dropna(subset=need)
+for r in p.itertuples():
+    if r.play_type=='no_play': continue
+    b=base(r); two=r.two_point_attempt==1
+    b.update(k='2',ytg=2,yl=2,ch='two' if two else 'kick',ok=bool(r.two_point_conv_result=='success') if two else r.extra_point_result=='good'); rows.append((r,b))
+print('skip',skip)
+def ctx(g,r,team):
+    x=g[(g.index<r.Index)]; o=x[x.posteam==team]; 
+    pl=o[(o['pass']==1)|(o.rush==1)]; pl=pl[pl.two_point_attempt!=1]
+    dr=o[o.fixed_drive!=r.fixed_drive].drop_duplicates('fixed_drive')
+    S={'Touchdown':'TD','Field goal':'FG','Punt':'Punt','Turnover':'Turnover','Turnover on downs':'Downs','Missed field goal':'Missed FG','End of half':'Half','Opp touchdown':'Def. TD','Safety':'Safety'}
+    out=dict(t=L.get(team,team),dr=[S.get(z,str(z)) for z in dr.fixed_drive_result],ypp=round(float(pl.yards_gained.mean()),1) if len(pl) else None,td=[int(o.third_down_converted.sum()),int(o.third_down_converted.sum()+o.third_down_failed.sum())],pl=[])
+    q=o[(o.pass_attempt==1)&(o.sack!=1)&(o.two_point_attempt!=1)&o.passer_player_name.notna()]
+    if len(q):
+        n=q.passer_player_name.value_counts().index[0];z=q[q.passer_player_name==n]
+        out['pl'].append(f"{n} {int(z.complete_pass.sum())}/{len(z)}, {int(z.passing_yards.sum())} yds, {int(z.pass_touchdown.sum())} TD, {int(z.interception.sum())} INT")
+    q=o[(o.rush_attempt==1)&(o.two_point_attempt!=1)&o.rusher_player_name.notna()]
+    if len(q):
+        z=q.groupby('rusher_player_name').rushing_yards.agg(['count','sum']).sort_values('sum').iloc[-1];out['pl'].append(f"{z.name} {int(z['count'])} rush, {int(z['sum'])} yds")
+    q=o[(o.complete_pass==1)&(o.two_point_attempt!=1)&o.receiver_player_name.notna()]
+    if len(q):
+        z=q.groupby('receiver_player_name').receiving_yards.agg(['count','sum']).sort_values('sum').iloc[-1];out['pl'].append(f"{z.name} {int(z['count'])} rec, {int(z['sum'])} yds")
+    return out
+G={k:v for k,v in d.groupby('game_id')}
+out=[]
+for r,b in rows:
+    b.update(w=int(r.week),tm=L.get(r.posteam,r.posteam),op=L.get(r.defteam,r.defteam),c=r.home_coach if r.posteam==r.home_team else r.away_coach,id=f"{r.game_id}_{int(r.play_id)}")
+    if True:
+        g=G[r.game_id]; b['desc']=re.sub(r'^\(\d*:?\d+\)\s*','',str(r.desc)); b['cx']=[ctx(g,r,r.posteam),ctx(g,r,r.defteam)]
+        b['g']=f"{L.get(r.away_team,r.away_team)} at {L.get(r.home_team,r.home_team)}"
+    out.append(b)
+json.dump(out,open('data/rows.json','w'));print(WK,len(out),sum(x['w']==WK for x in out))

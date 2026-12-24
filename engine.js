@@ -1,0 +1,176 @@
+/* Browser version of nfl4th 2.0 (MIT, Ben Baldwin & Sebastian Carl), regulation plays, 2025+ rules.
+   Every state is a 1st down after the decision: s = {own, yl, sd, h, g, q}
+   own: the deciding team has the ball; yl: yards to the end zone; sd: score margin of the team with
+   the ball; h, g: seconds left in half and game; q: quarter. */
+(function (root) {
+  const M = root.MODEL, K = M.k, T = M.tree, KO = 69;
+  const cl = (x, a, b) => Math.min(Math.max(x, a), b);
+  const logis = x => 1 / (1 + Math.exp(-x));
+  const pnorm = x => { // West (2005) double precision normal CDF
+    const z = Math.abs(x); let c = 0;
+    if (z <= 37) {
+      const e = Math.exp(-z * z / 2);
+      if (z < 7.07106781186547) {
+        let b = 3.52624965998911e-2 * z + 0.700383064443688;
+        b = b * z + 6.37396220353165; b = b * z + 33.912866078383; b = b * z + 112.079291497871;
+        b = b * z + 221.213596169931; b = b * z + 220.206867912376; c = e * b;
+        b = 8.83883476483184e-2 * z + 1.75566716318264; b = b * z + 16.064177579207;
+        b = b * z + 86.7807322029461; b = b * z + 296.564248779674; b = b * z + 637.333633378831;
+        b = b * z + 793.826512519948; b = b * z + 440.413735824752; c /= b;
+      } else c = e / (z + 1 / (z + 2 / (z + 3 / (z + 4 / (z + 0.65))))) / 2.506628274631;
+    }
+    return x > 0 ? 1 - c : c;
+  };
+  const interp = (xs, ys, x) => {
+    if (x <= xs[0]) return ys[0];
+    const n = xs.length; if (x >= xs[n - 1]) return ys[n - 1];
+    let i = 1; while (xs[i] < x) i++;
+    return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
+  };
+  const col = (d, a) => d.map(r => r[a]);
+  const C = M.clock, tab = (d, b) => [col(d, 'h'), col(d, b)];
+  const Q2 = tab(C.q2, 'gap'), QB = tab(C.qb, 'gap'), QA = tab(C.qa, 'gap'), OUT = tab(C.out, 'share');
+  const ST = col(M.sch, 't'), SN = col(M.sch, 'n');
+  const TF = Int8Array.from(T.f), TC = Float32Array.from(T.c), TY = Int32Array.from(T.y), TN = Int32Array.from(T.n), TR = T.r;
+  const OTX = M.ot.map((_, i) => -20 + i / 2), otStart = sp => interp(OTX, M.ot, sp);
+  const X = new Float32Array(11);
+
+  function game(c) {
+    const roof = c.outdoors ? '11' : '01', FG = M.fg[roof], PAT15 = FG[14], PAT = M.pat[roof];
+    const memo = new Map();
+    // x: {sd, sp, home, r2h, yl, h, g, pt, dt, down}
+    function logit(x, h, g, yl) {
+      const s = K.sigma * Math.pow((g + K.eps) / 3600, K.alpha), tau = g / 3600, sr = x.sp * tau;
+      const r2 = g > 1800 ? x.r2h : 0;
+      X[0] = r2; X[1] = x.home; X[2] = h; X[3] = g; X[4] = x.sd; X[5] = x.sp; X[6] = (x.sd + sr) / s; X[7] = sr / s; X[8] = yl; X[9] = x.pt; X[10] = x.dt;
+      const gg = cl(g, ST[0], ST[ST.length - 1]);
+      let j = 0; while (j < ST.length - 2 && ST[j + 1] <= gg) j++;
+      const w = (gg - ST[j]) / (ST[j + 1] - ST[j]), lo = SN[j], hi = SN[j + 1], mx = Math.max(lo, hi);
+      let sum = 0, a = 0, b = 0;
+      for (let t = 0; t < mx; t++) {
+        if (t === lo) a = sum; if (t === hi) b = sum;
+        let n = TR[t]; while (TF[n] >= 0) n = X[TF[n]] < TC[n] ? TY[n] : TN[n];
+        sum += TC[n];
+      }
+      if (lo === mx) a = sum; if (hi === mx) b = sum;
+      const rt = y => 10 + 2 * Math.max(y - 35, 0), left = Math.min(h / rt(yl), 1);
+      const tEnd = 5 + 6 * Math.min(3, x.dt) + 40 * Math.max(3 - x.dt, 0);
+      const late = Math.exp(-g / 300), late1 = g > 1800 ? Math.exp(-h / 300) : 0, td = x.pt - x.dt, fp = (50 - yl) / 50;
+      const Z = {
+        sd: x.sd, spread_t: x.sp * tau, home_t: x.home * tau, const: left, field: fp * left, field2: fp * fp * left, field3: fp * fp * fp * left,
+        r2h: r2, to_diff_late: td * late, const_late: late, to_diff_late1: td * late1, const_late1: late1,
+        fg_eoh: (1 - left) * 3 * logis(4.26 - 0.111 * yl), opp_eoh: (1 - left) * cl(Math.max(h - tEnd, 0) / rt(Math.min(140 - yl, 80)), 0, 1)
+      };
+      let eta = 0;
+      for (const n in M.beta) eta += M.beta[n] * Z[n] / s * (n === 'sd' || n === 'spread_t' || n === 'home_t' ? K.shrink : 1);
+      const p = cl(pnorm(eta), 1e-6, 1 - 1e-6), fade = g >= K.fade_t ? 1 : K.fade_end + (1 - K.fade_end) * g / K.fade_t;
+      return fade * Math.log(p / (1 - p)) + (1 - w) * a + w * b;
+    }
+    const V = [1, -2, 0, 2, -1, 0, 1, -2, 0, 2, -1];
+    const rhe = v => { const r = Math.round(v); return Math.abs(v % 1) === 0.5 ? 2 * Math.round(v / 2) : r; };
+    function raw(x) {
+      const key = [x.sd, x.sp, x.home, x.r2h, x.yl, x.h, x.g, x.pt, x.dt, x.down].join();
+      const hit = memo.get(key); if (hit !== undefined) return hit;
+      const g = x.g, yl = x.yl; let l;
+      if (g > 0 && g < 240) {
+        const r = Math.min(16, g, 240 - g), ry = Math.min(2, yl - 1, 99 - yl); l = 0;
+        for (let k = 0; k < 11; k++) { const t = g + (-1 + k / 5) * r; l += logit(x, t, t, yl + rhe(V[k] / 2 * ry)); }
+        l /= 11;
+      } else l = logit(x, x.h, g, yl);
+      let p = logis(l);
+      if (x.sd > 0 && g < 300) {
+        const n = 5 - x.down, over = g - (3 * n + 40 * Math.max(n - 1 - x.dt - (g > 120 ? 1 : 0), 0)), w = cl((40 - over) / 30, 0, 1);
+        p = Math.max(p, (1 - w) * p + w);
+      }
+      if (x.sd < 0 && yl > 55 && g < 20) p *= 1 - Math.min((yl - 55) / 10, 1) * (1 - g / 20);
+      memo.set(key, p); return p;
+    }
+    const post = (x, pts, dt) => ({
+      sd: -(x.sd + pts), sp: -x.sp, home: 1 - x.home, r2h: x.g > 1800 ? 1 - x.r2h : 0, yl: KO, pt: x.dt, dt: x.pt, down: x.down,
+      g: Math.max(x.g - dt, 0), h: Math.max(x.h - dt, 0)
+    });
+    const endV = (sd, tie) => sd > 0 ? 1 : sd < 0 ? 0 : tie;
+    function fgValue(x, p) {
+      const made = post(x, 3, 5), first = x.g > 1800;
+      if (first) { made.h = Math.max(x.h - 5, 1); made.g = 1800 + made.h; }
+      const miss = { ...made, sd: -x.sd, yl: Math.min(100 - (x.yl + 8), 80) };
+      const w = first ? 1 : Math.min(Math.max(x.g - 5, 0) / 15, 1), tie = w < 1 ? otStart(x.sp) : 0.5;
+      return p * (w * (1 - raw(made)) + (1 - w) * endV(x.sd + 3, tie)) + (1 - p) * (w * (1 - raw(miss)) + (1 - w) * endV(x.sd, tie));
+    }
+    function predict(x) {
+      let w = raw(x); const p = FG[x.yl - 1] || 0, f = p > 0 ? fgValue(x, p) : null;
+      if (x.sd === 0 && x.g < 10) { let e = otStart(x.sp); if (f !== null) e = Math.max(e, f); w = x.g / 10 * w + (1 - x.g / 10) * e; }
+      if (f !== null) w = Math.max(w, f);
+      if (x.g > 300 && x.h > 6) w = Math.min(w, PAT15 * (1 - raw(post(x, 7, 6))) + (1 - PAT15) * (1 - raw(post(x, 6, 6))));
+      return w;
+    }
+    const smemo = new Map();
+    // win probability of the deciding team in state s
+    function value(s) {
+      let { own, yl, sd, h, g, q, pt = c.pt, down = 1 } = s;
+      if (q === 2 && h === 0) { if (own !== c.recv2h) { own = !own; sd = -sd; } yl = KO; h = g = 1800; q = 3; down = 1; }
+      const key = [own, yl, sd, h, g, q, pt, down].join(), hit = smemo.get(key); if (hit !== undefined) return hit;
+      const sp = own ? c.spread : -c.spread;
+      let w;
+      if (g <= 0) w = endV(sd, otStart(sp));
+      else w = predict({ sd, sp, home: own ? c.home : 1 - c.home, r2h: q <= 2 && own === c.recv2h ? 1 : 0, yl, h, g, pt: own ? pt : c.dt, dt: own ? c.dt : pt, down });
+      w = own ? w : 1 - w; smemo.set(key, w); return w;
+    }
+    function conv(t, y, sp, late) {
+      const i = Math.min(t, 30) - 1;
+      return logis(M.conv[i][y - 1] + M.cera[i] + (late ? M.clate[i] : 0) + M.cspread[i] * sp + M.ctot * (c.total - M.ref));
+    }
+    // try after a touchdown. own: who tries; sd: their margin before the try. Result for the deciding team
+    function tries(own, sd, h, g, q) {
+      const w = [0, 1, 2].map(p => value({ own: !own, yl: KO, sd: -sd - p, h, g, q }));
+      const c2 = conv(2, 2, own ? c.spread : -c.spread, false);
+      return { w0: w[0], w1: w[1], w2: w[2], c1: PAT, c2, go1: PAT * w[1] + (1 - PAT) * w[0], go2: c2 * w[2] + (1 - c2) * w[0] };
+    }
+    const clock = (q, t) => { const h = q % 2 ? t + 900 : t; return [h, q <= 2 ? h + 1800 : h]; };
+
+    function fourth(d) { // {q, t, ytg, yl, sd}
+      const { q, t, yl, sd } = d, ytg = Math.min(d.ytg, yl), [h, g] = clock(q, t), h6 = Math.max(h - 6, 0), g6 = Math.max(g - 6, 0);
+      const late = (q >= 4 && sd < 0 && g <= 600) || value({ own: true, yl, sd, h, g, q, down: 4 }) < 0.15;
+      const pc = conv(ytg, yl, c.spread, late), ti = Math.min(ytg, 30) - 1, r = yl - ytg;
+      let succ = 0;
+      const tdv = () => { const w = tries(true, sd + 6, h6, g6, q); return Math.max(w.go1, w.go2); };
+      if (r <= 0) succ = tdv();
+      else {
+        const ptd = logis(M.td[ti][r - 1] + M.tdc[0] * c.spread + M.tdc[1] * (c.total - M.ref)), hz = M.hz[ti][Math.min(r, 40) - 1];
+        const ex = []; let live = 1, tot = 0;
+        for (let i = 0; i < r; i++) { const z = hz[Math.min(i, hz.length - 1)]; ex.push(z * live); tot += z * live; live *= 1 - z; }
+        const gap = q % 2 ? C.q13 : q === 2 ? interp(Q2[0], Q2[1], h) : sd > 0 ? interp(QA[0], QA[1], h) : interp(QB[0], QB[1], h);
+        const out = h <= 45 && (q === 2 || (q === 4 && sd <= 0)) ? interp(OUT[0], OUT[1], h) : 0;
+        const stop = q % 2 === 0 && h <= 120 && c.pt > 0, at = (y, e, pt) => value({ own: true, yl: y, sd, h: Math.max(h - e, 0), g: Math.max(g - e, 0), q, pt });
+        for (let i = 0; i < r; i++) {
+          const gain = ytg + i, y = yl - gain; let w = at(y, gap, c.pt);
+          if (out > 0) w = (1 - out) * w + out * at(y, h, c.pt);
+          if (stop) w = Math.max(w, at(y, C.pt[0] + C.pt[1] * gain, c.pt - 1));
+          succ += (1 - ptd) * ex[i] / tot * w;
+        }
+        succ += ptd * tdv();
+      }
+      const F = M.fail[Math.min(ytg, 20) - 1]; let fail = 0;
+      F.k.forEach((k, i) => { const gain = Math.max(Math.min(k, ytg - 1), yl - 99); fail += F.p[i] * value({ own: false, yl: 100 - (yl - gain), sd: -sd, h: h6, g: g6, q }); });
+      const dq = M.deftd[ti][yl - 1], dt = tries(false, 6 - sd, h6, g6, q);
+      fail = (1 - dq) * fail + dq * Math.min(dt.go1, dt.go2);
+      const go = pc * succ + (1 - pc) * fail;
+      const fp = FG[yl - 1] || 0;
+      const make = value({ own: false, yl: KO, sd: -sd - 3, h: h6, g: g6, q }), miss = value({ own: false, yl: cl(100 - yl - 8, 1, 80), sd: -sd, h: h6, g: g6, q });
+      const fg = fp * make + (1 - fp) * miss;
+      let punt = null; const P = M.punt[yl];
+      if (P) {
+        punt = 0;
+        P.a.forEach((a, i) => {
+          const s = a === 100 ? { own: true, yl: KO, sd: sd - 7 } : P.m[i] ? { own: true, yl: a, sd } : { own: false, yl: 100 - a, sd: -sd };
+          punt += P.p[i] * value({ ...s, h: h6, g: g6, q });
+        });
+      }
+      const kick = punt === null ? fg : Math.max(fg, punt);
+      return { go, fg, punt, pc, succ, fail, fp, make, miss, edge: go - kick, best: go > kick ? 'go' : punt !== null && punt > fg ? 'punt' : 'fg' };
+    }
+    function two(d) { const [h, g] = clock(d.q, d.t), r = tries(true, d.sd, h, g, d.q); r.edge = r.go2 - r.go1; r.best = r.edge > 0 ? 'two' : 'kick'; return r; }
+    return { fourth, two };
+  }
+  root.ENGINE = { game };
+})(typeof window === 'undefined' ? globalThis : window);

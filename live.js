@@ -1,0 +1,93 @@
+/* Reads ESPN's public game feed and turns it into 4th down and 2-point decisions. */
+(function (root) {
+  const API = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/';
+  const AB = { WSH: 'WAS', JAC: 'JAX', LA: 'LAR' }, ab = t => AB[t] || t;
+  const secs = c => { const [m, s] = String(c || '0:00').split(':').map(Number); return (m || 0) * 60 + (s || 0); };
+  const NOTPLAY = /timeout|two-minute|end (period|of)|coin toss/i;
+  // ESPN's yardsToEndzone is flipped on many home-team punts, so read the yard line text ("MIA 38") first
+  const toGoal = (x, own) => { const m = String(x?.possessionText || '').match(/^([A-Z]{2,3}) (\d+)$/); return m ? (ab(m[1]) === own ? 100 - m[2] : +m[2]) : /^50$/.test(x?.possessionText || '') ? 50 : x?.yardsToEndzone; };
+  const isKO = p => /kickoff/i.test(p.type?.text || '');
+
+  // events: one scoreboard event; g: the summary for that game
+  function parse(g, ev) {
+    const comp = g.header.competitions[0], T = {};
+    for (const c of comp.competitors) T[c.id] = { id: c.id, home: c.homeAway === 'home', ab: ab(c.team.abbreviation), name: c.team.displayName || '' };
+    const ids = Object.keys(T), home = ids.find(i => T[i].home), away = ids.find(i => !T[i].home), other = i => i === home ? away : home;
+    const idOf = a => ids.find(i => T[i].ab === ab(a));
+    const pick = (g.pickcenter || []).find(p => p.spread != null) || {}, spHome = -(pick.spread ?? 0), total = pick.overUnder ?? 45;
+    const outdoors = ev?.competitions?.[0]?.venue?.indoor === false;
+    const seen = new Set(), drives = [...(g.drives?.previous || [])];
+    if (g.drives?.current && !drives.some(d => d.id === g.drives.current.id)) drives.push(g.drives.current);
+    const plays = drives.flatMap((d, di) => (d.plays || []).map(p => ({ ...p, di }))).filter(p => !seen.has(p.id) && seen.add(p.id));
+    const first = plays.find(p => p.start?.team?.id && !isKO(p) && p.start.down > 0)?.start.team.id;
+    const to = { [home]: 3, [away]: 3 }, st = { [home]: stat(), [away]: stat() }, out = [];
+    let half = 1, hs = 0, as = 0, prev = null, prevClock = 900;
+    const margin = t => t === home ? hs - as : as - hs;
+    const row = (t, q, clock) => ({ q, t: clock, sd: margin(t), pt: to[t], dt: to[other(t)], spread: t === home ? spHome : -spHome, total, home: t === home ? 1 : 0, out: outdoors, recv: first ? t !== first : false,
+      tm: T[t].ab, op: T[other(t)].ab, g: `${T[away].ab} at ${T[home].ab}`, gid: g.header.id, cx: [ctx(t), ctx(other(t))] });
+    const done = [];
+    function ctx(t) { const s = st[t], best = o => Object.entries(o).sort((a, b) => b[1].y - a[1].y)[0]; const pl = [];
+      const q = Object.entries(s.pass).sort((a, b) => b[1].a - a[1].a)[0]; if (q) pl.push(`${q[0]} ${q[1].c}/${q[1].a}, ${q[1].y} yds, ${q[1].td} TD, ${q[1].i} INT`);
+      const r = best(s.rush); if (r) pl.push(`${r[0]} ${r[1].n} rush, ${r[1].y} yds`); const w = best(s.rec); if (w) pl.push(`${w[0]} ${w[1].n} rec, ${w[1].y} yds`);
+      return { t: T[t].ab, dr: done.filter(d => d.t === t).map(d => d.r), ypp: s.n ? +(s.y / s.n).toFixed(1) : null, td: [s.c3, s.a3], pl }; }
+    let lastDi = -1;
+    for (const p of plays) {
+      const text = p.text || '', type = p.type?.text || '', q = p.period?.number || 1;
+      if (q >= 3 && half === 1) { half = 2; to[home] = to[away] = 3; }
+      if (p.di !== lastDi) { if (lastDi >= 0) { const d = drives[lastDi]; if (d.team?.abbreviation || d.team?.id) { const id = d.team.id || idOf(d.team.abbreviation); done.push({ t: id, r: short(d) }); } } lastDi = p.di; }
+      const tm = text.match(/Timeout #(\d) by ([A-Z]{2,3})/); if (tm && idOf(tm[2])) to[idOf(tm[2])] = Math.min(to[idOf(tm[2])], Math.max(0, 3 - tm[1]));
+      const ch = text.match(/challenged.*?\(Timeout #(\d)/), cht = ch && ids.find(i => T[i].name && text.includes(T[i].name + ' challenged'));
+      const own = p.start?.team?.id, clock = secs(p.clock?.displayValue), play = !NOTPLAY.test(type);
+      if (play && own && T[own] && q <= 4 && p.start.down === 4 && !/no play/i.test(text) && !/kneel|spiked/i.test(text)) {
+        const c = /field goal/i.test(type) || /field goal is/i.test(text) ? 'fg' : /punt/i.test(type) || /\bpunts\b|punt is BLOCKED/i.test(text) ? 'punt' : type === 'Penalty' ? null : 'go';
+        const yl = toGoal(p.start, T[own].ab), t0 = Math.min(900, clock + (c === 'fg' ? 4 : /TOUCHDOWN/.test(text) ? 5 : 0)), h = q % 2 ? clock + 900 : clock, gs = q <= 2 ? h + 1800 : h;
+        if (c && gs > 15) out.push({ ...row(own, q, t0), k: '4', ytg: Math.min(p.start.distance, yl), yl, ch: c, desc: text, wall: p.wallclock, id: `${g.header.id}-${prev ? prev.id : 0}-4` });
+      }
+      if (play) tally(p, text, type, own);
+      if (cht) to[cht] = Math.min(to[cht], Math.max(0, 3 - ch[1]));
+      const nh = p.homeScore ?? hs, na = p.awayScore ?? as;
+      const scorer = nh - hs >= 6 ? home : na - as >= 6 ? away : null;
+      if (scorer && q <= 4) {
+        const pat = p.pointAfterAttempt, two = /two-point/i.test(text), kick = /extra point/i.test(text);
+        if (scorer === home) hs += 6; else as += 6;
+        const left = q === 4 && clock <= 0;
+        if (!left) { const r = { ...row(scorer, q, Math.max(clock, 1)), k: '2', ytg: 2, yl: 2, desc: text, wall: p.wallclock, id: `${g.header.id}-${p.id}-2` };
+          if (two) out.push({ ...r, ch: 'two' }); else if (kick || pat) out.push({ ...r, ch: 'kick' }); else if (p === plays.at(-1)) out.push({ ...r, ch: null }); }
+      }
+      hs = nh; as = na;
+      if (play) { prev = p; prevClock = clock; }
+    }
+    // a 4th down that hasn't been snapped yet
+    const s = ev?.status || comp.status || {}, on = s.type?.state === 'in', e = prev?.end;
+    if (on && e?.down === 4 && e.team?.id && T[e.team.id] && (s.period || prev.period.number) <= 4)
+      out.push({ ...row(e.team.id, s.period || prev.period.number, Math.max(1, secs(s.displayClock) || prevClock)), k: '4', ytg: Math.min(e.distance, toGoal(e, T[e.team.id].ab)), yl: toGoal(e, T[e.team.id].ab), ch: null, desc: '', id: `${g.header.id}-${prev.id}-4` });
+    return out.filter(c => c.yl > 0 && c.yl < 99 && c.ytg > 0);
+
+    function stat() { return { n: 0, y: 0, a3: 0, c3: 0, pass: {}, rush: {}, rec: {} }; }
+    function tally(p, text, type, own) {
+      if (!own || !st[own] || !(p.start.down > 0) || /no play/i.test(text) || /punt|field goal|kickoff|penalty/i.test(type)) return;
+      const s = st[own], y = p.statYardage || 0, td = /TOUCHDOWN/.test(text) && !/return/i.test(type), t0 = text.split(/TWO-POINT/)[0];
+      const N = "([A-Z][A-Za-z]{0,2}\\.\\s?[A-Z][\\w'\\-]*(?: (?:Jr|Sr|II|III|IV)\\.?)?)";
+      s.n++; s.y += y; if (p.start.down === 3) { s.a3++; if (td || (p.end?.down === 1 && p.end?.team?.id === own)) s.c3++; }
+      const ps = t0.match(new RegExp(N + ' pass ')); if (ps && !/sacked/.test(t0)) { const o = s.pass[ps[1]] ||= { c: 0, a: 0, y: 0, td: 0, i: 0 }; o.a++; if (/interception/i.test(type) || /INTERCEPTED/.test(t0)) o.i++; else if (!/incomplet/i.test(type + t0)) { o.c++; o.y += y; if (td) o.td++; const r = t0.match(new RegExp(' to ' + N)); if (r) { const w = s.rec[r[1]] ||= { n: 0, y: 0 }; w.n++; w.y += y; } } }
+      else if (/rush/i.test(type)) { const r = t0.match(new RegExp(N + ' (?:up|left|right|scrambles|rushes|kneels|FUMBLES)')); if (r) { const w = s.rush[r[1]] ||= { n: 0, y: 0 }; w.n++; w.y += y; } }
+    }
+    function short(d) { const r = (d.displayResult || d.result || '').toLowerCase(); return /missed|blocked field/.test(r) ? 'Missed FG' : /field goal|^fg/.test(r) ? 'FG' : /downs/.test(r) ? 'Downs' : /punt/.test(r) ? 'Punt' : /interception|fumble/.test(r) ? (/touchdown/.test(r) ? 'Def. TD' : 'Turnover') : /touchdown|^td/.test(r) ? 'TD' : /half|game/.test(r) ? 'Half' : /safety/.test(r) ? 'Safety' : d.displayResult || 'Drive'; }
+  }
+
+  const get = async u => { const r = await fetch(API + u, { cache: 'no-store' }); if (!r.ok) throw new Error('ESPN ' + r.status); return r.json(); };
+  const cache = {};
+  // one pass over today's games. Finished games are read once.
+  async function poll() {
+    const sb = await get('scoreboard'), games = [];
+    await Promise.all(sb.events.map(async ev => {
+      const c = ev.competitions[0], s = ev.status.type.state, h = c.competitors.find(x => x.homeAway === 'home'), a = c.competitors.find(x => x.homeAway === 'away');
+      const G = { id: ev.id, name: `${ab(a.team.abbreviation)} at ${ab(h.team.abbreviation)}`, state: s, score: s === 'pre' ? '' : `${a.score}-${h.score}`, detail: s === 'pre' ? '' : ev.status.type.shortDetail, date: ev.date, week: sb.week?.number, calls: [] };
+      games.push(G); if (s === 'pre') return;
+      if (cache[ev.id]?.final) { G.calls = cache[ev.id].calls; return; }
+      try { G.calls = parse(await get('summary?event=' + ev.id), ev); cache[ev.id] = { final: s === 'post', calls: G.calls }; } catch (e) { G.calls = cache[ev.id]?.calls || []; G.err = String(e.message || e); }
+    }));
+    games.sort((x, y) => x.date.localeCompare(y.date)); return games;
+  }
+  root.LIVE = { parse, poll };
+})(typeof window === 'undefined' ? globalThis : window);
