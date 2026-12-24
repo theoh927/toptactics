@@ -170,7 +170,7 @@
       return { go, fg, punt, pc, succ, fail, fp, make, miss, edge: go - kick, best: go > kick ? 'go' : punt !== null && punt > fg ? 'punt' : 'fg' };
     }
     function two(d) { const [h, g] = clock(d.q, d.t), r = tries(true, d.sd, h, g, d.q); r.edge = r.go2 - r.go1; r.best = r.edge > 0 ? 'two' : 'kick'; return r; }
-    return { fourth, two };
+    return { fourth, two, value };
   }
   root.ENGINE = { game };
 })(typeof window === 'undefined' ? globalThis : window);
