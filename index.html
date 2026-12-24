@@ -108,7 +108,7 @@ break-even = (64 - 55) / (80 - 55) = 36%</pre><p>They only need to convert 36% o
 </main>
 <dialog id="hiw" aria-labelledby="hiwh"><h3 id="hiwh">How Fourthright works</h3><p class="mut">Fourthright is the 4th down tool inside Top Tactics.</p><dl><dt>You go first</dt><dd>Every play is real, from this season or a game on right now. Pick before the answer shows.</dd><dt>The model compares your choices</dt><dd>It works out the chance of winning after each one, from the score, clock, field position, timeouts and point spread.</dd><dt>One point is 1% of a win</dt><dd>If going for it wins 79% of the time and punting wins 72%, punting costs 7 points.</dd><dt>Under 2 points is a toss-up</dt><dd>The model is not precise enough to call those a mistake.</dd><dt>What it cannot see</dt><dd>Injuries, weather, who is kicking, or how a matchup is going.</dd></dl><button type="button" onclick="this.parentNode.close()">Got it</button></dialog>
 <dialog id="how" aria-labelledby="hh"><img src="icon-180.png" alt=""><h3 id="hh">Put Top Tactics on your phone</h3><ol id="hs"></ol><button type="button" onclick="this.parentNode.close()">Got it</button></dialog>
-<script src="model.js?v=2"></script><script src="engine.js?v=4"></script><script src="explain.js?v=3"></script><script src="live.js?v=6"></script><script src="more.js?v=1"></script>
+<script src="model.js?v=2"></script><script src="engine.js?v=4"></script><script src="explain.js?v=3"></script><script src="live.js?v=6"></script><script src="more.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -402,4 +402,5 @@ async function start(d){try{let cj;[info,cj]=await Promise.all(['season.json','c
  if(X){const [z,a,b]=X.coachLeague[X.week-1],p=([g,n])=>Math.round(g/n*100)+'%';$('lr').textContent=`Coaches seem to agree. This season they went for it ${p(b)} of the time when it was better by less than 1 point (${b[0]} of ${b[1]}), ${p(a)} when it was better by 1 to 2, and ${p(z)} when it was better by 2 or more.`}loadPlays();$('load').hidden=true;let gone=false;const link=CL.test(location.hash);if(link){const h=location.hash,c=await findCall(h);if(c){from=grade(c);st=pick(c)}else{history.replaceState(null,'','#calls');gone=true}}show();list();if(gone)$('n').textContent=GONE;coaches();you();lab();window.claude?.hot?.snapshot?.(()=>({st,id:from?.id}));poll()}
 const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data);
 }
-</script></body></html>
+</script><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "edcf90ebe3ae4d4c975076c54b2ac605"}'></script>
+</body></html>
