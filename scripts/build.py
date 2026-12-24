@@ -57,6 +57,7 @@ def landed(g,r):
 out=[]
 for r,b in rows:
     b.update(w=int(r.week),tm=L.get(r.posteam,r.posteam),op=L.get(r.defteam,r.defteam),c=r.home_coach if r.posteam==r.home_team else r.away_coach,id=f"{r.game_id}_{int(r.play_id)}")
+    if isinstance(r.time_of_day,str): b['h']=int(pd.Timestamp(r.time_of_day[:19]).timestamp()//3600)
     if b['ch']=='punt':
         x=landed(G[r.game_id],r)
         if x: b['px']=x
