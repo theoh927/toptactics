@@ -1,7 +1,7 @@
 /* Reads ESPN's public game feed and turns it into 4th down and 2-point decisions. */
 (function (root) {
   const API = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/';
-  const AB = { WSH: 'WAS', JAC: 'JAX', LA: 'LAR' }, ab = t => AB[t] || t;
+  const AB = { WSH: 'WAS', JAC: 'JAX', LA: 'LAR', HST: 'HOU', BLT: 'BAL', CLV: 'CLE', ARZ: 'ARI' }, ab = t => AB[t] || t;
   const secs = c => { const [m, s] = String(c || '0:00').split(':').map(Number); return (m || 0) * 60 + (s || 0); };
   const NOTPLAY = /timeout|two-minute|end (period|of)|coin toss/i;
   // ESPN's yardsToEndzone is flipped on many home-team punts, so read the yard line text ("MIA 38") first
@@ -11,7 +11,7 @@
   // events: one scoreboard event; g: the summary for that game
   function parse(g, ev) {
     const comp = g.header.competitions[0], T = {};
-    for (const c of comp.competitors) T[c.id] = { id: c.id, home: c.homeAway === 'home', ab: ab(c.team.abbreviation), name: c.team.displayName || '' };
+    for (const c of comp.competitors) T[c.id] = { id: c.id, home: c.homeAway === 'home', ab: ab(c.team.abbreviation), name: c.team.displayName || '', loc: c.team.location || '' };
     const ids = Object.keys(T), home = ids.find(i => T[i].home), away = ids.find(i => !T[i].home), other = i => i === home ? away : home;
     const idOf = a => ids.find(i => T[i].ab === ab(a));
     const pick = (g.pickcenter || []).find(p => p.spread != null) || {}, spHome = -(pick.spread ?? 0), total = pick.overUnder ?? 45;
@@ -36,19 +36,20 @@
       if (q >= 3 && half === 1) { half = 2; to[home] = to[away] = 3; }
       if (p.di !== lastDi) { if (lastDi >= 0) { const d = drives[lastDi]; if (d.team?.abbreviation || d.team?.id) { const id = d.team.id || idOf(d.team.abbreviation); done.push({ t: id, r: short(d) }); } } lastDi = p.di; }
       const tm = text.match(/Timeout #(\d) by ([A-Z]{2,3})/); if (tm && idOf(tm[2])) to[idOf(tm[2])] = Math.min(to[idOf(tm[2])], Math.max(0, 3 - tm[1]));
-      const ch = text.match(/challenged.*?\(Timeout #(\d)/), cht = ch && ids.find(i => T[i].name && text.includes(T[i].name + ' challenged'));
+      // a lost challenge costs a timeout, and ESPN often doesn't list that timeout on its own
+      const lost = /challenged.*?\bUpheld\b/i.test(text), ch = text.match(/challenged.*?\(Timeout #(\d)/), cht = (ch || lost) && ids.find(i => [T[i].name, T[i].loc].some(n => n && text.includes(n + ' challenged')));
       const own = p.start?.team?.id, clock = secs(p.clock?.displayValue), play = !NOTPLAY.test(type);
       if (play && own && T[own] && q <= 4 && p.start.down === 4 && !/no play/i.test(text) && !/kneel|spiked/i.test(text)) {
         const c = /field goal/i.test(type) || /field goal is/i.test(text) ? 'fg' : /punt/i.test(type) || /\bpunts\b|punt is BLOCKED/i.test(text) ? 'punt' : type === 'Penalty' ? null : 'go';
-        const yl = toGoal(p.start, T[own].ab), t0 = Math.min(900, clock + (c === 'fg' ? 4 : /TOUCHDOWN/.test(text) ? 5 : 0)), h = q % 2 ? clock + 900 : clock, gs = q <= 2 ? h + 1800 : h;
+        const yl = toGoal(p.start, T[own].ab), t0 = Math.min(900, clock + (c === 'fg' ? 4 : /TOUCHDOWN/.test(text) ? 5 : 0)), h = q % 2 ? t0 + 900 : t0, gs = q <= 2 ? h + 1800 : h;
         if (c && gs > 15) out.push({ ...row(own, q, t0), k: '4', ytg: Math.min(p.start.distance, yl), yl, ch: c, desc: text, wall: p.wallclock, id: `${g.header.id}-${prev ? prev.id : 0}-4` });
       }
       if (play) tally(p, text, type, own);
-      if (cht) to[cht] = Math.min(to[cht], Math.max(0, 3 - ch[1]));
+      if (cht) to[cht] = ch ? Math.min(to[cht], Math.max(0, 3 - ch[1])) : Math.max(0, to[cht] - 1);
       const nh = p.homeScore ?? hs, na = p.awayScore ?? as;
       const scorer = nh - hs >= 6 ? home : na - as >= 6 ? away : null;
       if (scorer && q <= 4) {
-        const pat = p.pointAfterAttempt, two = /two-point/i.test(text), kick = /extra point/i.test(text);
+        const pat = p.pointAfterAttempt, kick = /extra point is/i.test(text), two = !kick && /two-point/i.test(text);
         if (scorer === home) hs += 6; else as += 6;
         const left = q === 4 && clock <= 0;
         if (!left) { const r = { ...row(scorer, q, Math.max(clock, 1)), k: '2', ytg: 2, yl: 2, desc: text, wall: p.wallclock, id: `${g.header.id}-${p.id}-2` };
