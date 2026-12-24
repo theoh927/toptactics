@@ -42,7 +42,7 @@
       if (play && own && T[own] && q <= 4 && p.start.down === 4 && !/no play/i.test(text) && !/kneel|spiked/i.test(text)) {
         const c = /field goal/i.test(type) || /field goal is/i.test(text) ? 'fg' : /punt/i.test(type) || /\bpunts\b|punt is BLOCKED/i.test(text) ? 'punt' : type === 'Penalty' ? null : 'go';
         const yl = toGoal(p.start, T[own].ab), t0 = Math.min(900, clock + (c === 'fg' ? 4 : /TOUCHDOWN/.test(text) ? 5 : 0)), h = q % 2 ? t0 + 900 : t0, gs = q <= 2 ? h + 1800 : h;
-        if (c && gs > 15) out.push({ ...row(own, q, t0), k: '4', ytg: Math.min(p.start.distance, yl), yl, ch: c, desc: text, wall: p.wallclock, id: `${g.header.id}-${prev ? prev.id : 0}-4` });
+        if (c && gs > 15) out.push({ ...row(own, q, t0), k: '4', ytg: Math.min(p.start.distance, yl), yl, ch: c, ok: c === 'go' ? /TOUCHDOWN/.test(text) && !/INTERCEPT|FUMBLES/.test(text) || (p.end?.team?.id === own && p.end?.down === 1) : c === 'fg' ? /is GOOD/i.test(text) : null, desc: text, wall: p.wallclock, id: `${g.header.id}-${prev ? prev.id : 0}-4` });
       }
       if (play) tally(p, text, type, own);
       if (cht) to[cht] = ch ? Math.min(to[cht], Math.max(0, 3 - ch[1])) : Math.max(0, to[cht] - 1);
@@ -53,7 +53,7 @@
         if (scorer === home) hs += 6; else as += 6;
         const left = q === 4 && clock <= 0;
         if (!left) { const r = { ...row(scorer, q, Math.max(clock, 1)), k: '2', ytg: 2, yl: 2, desc: text, wall: p.wallclock, id: `${g.header.id}-${p.id}-2` };
-          if (two) out.push({ ...r, ch: 'two' }); else if (kick || pat) out.push({ ...r, ch: 'kick' }); else if (p === plays.at(-1)) out.push({ ...r, ch: null }); }
+          if (two) out.push({ ...r, ch: 'two', ok: /ATTEMPT SUCCEEDS/i.test(text) ? true : /ATTEMPT FAILS/i.test(text) ? false : null }); else if (kick || pat) out.push({ ...r, ch: 'kick', ok: /extra point is GOOD/i.test(text) ? true : /extra point is/i.test(text) ? false : null }); else if (p === plays.at(-1)) out.push({ ...r, ch: null }); }
       }
       hs = nh; as = na;
       if (play) { prev = p; prevClock = clock; }

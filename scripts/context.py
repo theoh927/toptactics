@@ -1,7 +1,7 @@
 # Season-to-date team numbers shown beside each call. Each entry is cumulative through that week, so a call never sees its own game.
 # Sneak flags: FTN Data via nflverse, CC BY-SA 4.0.
 import pandas as pd,json,os
-d=pd.read_csv('data/pbp.csv.gz',low_memory=False);d=d[(d.season_type=='REG')&d.posteam.notna()];WK=int(d.week.max());L=dict(LA='LAR')
+d=pd.read_csv('data/pbp.csv.gz',low_memory=False);d=d[d.posteam.notna()];WK=int(d.week.max());L=dict(LA='LAR')
 d['tm']=d.posteam.replace(L);p=d[d.play_type.isin(['run','pass'])&(d.two_point_attempt!=1)].copy()
 p['c']=((p.first_down==1)|((p.touchdown==1)&(p.td_team==p.posteam)))*1
 p['ch']=0;p['sn']=0

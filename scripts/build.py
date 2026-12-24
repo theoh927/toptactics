@@ -1,7 +1,7 @@
 import pandas as pd,numpy as np,json,re
 d=pd.read_csv('data/pbp.csv.gz',low_memory=False).copy()
 d['dropback']=d['pass']
-d=d[d.season_type=='REG']; WK=int(d.week.max())
+d=d[d.season_type.isin(['REG','POST'])]; WK=int(d.week.max())
 L=dict(LA='LAR')
 def base(r):
     home=r.posteam==r.home_team; sp=r.spread_line if home else -r.spread_line
@@ -47,6 +47,7 @@ G={k:v for k,v in d.groupby('game_id')}
 out=[]
 for r,b in rows:
     b.update(w=int(r.week),tm=L.get(r.posteam,r.posteam),op=L.get(r.defteam,r.defteam),c=r.home_coach if r.posteam==r.home_team else r.away_coach,id=f"{r.game_id}_{int(r.play_id)}")
+    if pd.notna(r.home_score) and pd.notna(r.away_score): b['fin']=[int(r.home_score),int(r.away_score)] if r.posteam==r.home_team else [int(r.away_score),int(r.home_score)]
     if True:
         g=G[r.game_id]; b['desc']=re.sub(r'^\(\d*:?\d+\)\s*','',str(r.desc)); b['cx']=[ctx(g,r,r.posteam),ctx(g,r,r.defteam)]
         b['g']=f"{L.get(r.away_team,r.away_team)} at {L.get(r.home_team,r.home_team)}"
