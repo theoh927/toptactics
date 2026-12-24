@@ -14,7 +14,7 @@
     const kick = Math.max(r.fg, r.punt ?? 0), fgBest = r.fg >= (r.punt ?? 0), k = fgBest ? 'a field goal try' : 'a punt', up = r.succ - kick, down = kick - r.fail;
     if (r.succ > .985 && s.sd > 0 && late) out.push(`A first down all but ends it: ${tm} could run out the clock, because ${op} has ${s.dt ? 'only ' + pl(s.dt, 'timeout') : 'no timeouts'} left.`);
     else if (s.sd < 0 && s.q === 4 && !fgBest && s.t <= 420) out.push(`${Tm} is running out of possessions. After a punt it may not get the ball back with enough time.`);
-    else if (!fgBest && s.yl >= 34 && s.yl <= 50) out.push(`This is the in-between zone: ${r.fp > .02 ? `a ${s.yl + 18}-yard field goal is only ${p0(r.fp)}` : 'it is too far to kick'}, and a punt gains little field position.`);
+    else if (!fgBest && s.yl >= 34 && s.yl <= 50) out.push(`This is the in-between zone: ${r.fp > .02 ? s.yl + 18 > 62 ? `a ${s.yl + 18}-yard field goal is a long shot (the model guesses ${p0(r.fp)} for a typical kicker, and very few have been made)` : `a ${s.yl + 18}-yard field goal is only ${p0(r.fp)}` : 'it is too far to kick'}, and a punt gains little field position.`);
     else if (fgBest && r.edge < 0) out.push(`The ${s.yl + 18}-yard field goal is a ${p0(r.fp)} kick${s.sd < 0 && s.sd >= -3 ? (s.sd === -3 ? ' and ties the game' : ' and takes the lead') : s.sd > 0 && s.sd + 3 > 8 && s.sd <= 8 ? ' and makes it a two-score game' : ''}.`);
     else if (r.edge < 0 && s.yl > 60) out.push(`A miss would hand ${op} the ball ${100 - s.yl} yards from the end zone.`);
     if (down <= 0) out.push(`Even a failed try leaves ${tm} no worse off than ${k}, so there is nothing to lose.`);
