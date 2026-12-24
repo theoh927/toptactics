@@ -41,12 +41,15 @@ def season(sid, L):
             if x: out[g] = x
         time.sleep(1.2)
     return out
-if len(sys.argv) > 1:
-    G = json.load(open('scripts/wx_games.json')); out = {}; by = {}
+if len(sys.argv) > 1:  # python scripts/weather.py history 0 3 = part 1 of 3; saves as it goes and picks up where it stopped
+    k, n = (int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) > 3 else (0, 1); fn = f'scripts/wx_history_{k}.json'
+    G = json.load(open('scripts/wx_games.json')); out = json.load(open(fn)) if os.path.exists(fn) else {}; by = {}
     for g, sid, start, yr in G: by.setdefault((sid, yr), []).append((g, start))
-    for (sid, yr), L in sorted(by.items()):
-        o = season(sid, L); out.update(o); print(sid, yr, len(o), 'of', len(L), flush=True)
-    json.dump(out, open('scripts/wx_history.json', 'w'), separators=(',', ':')); print('games', len(G), 'with weather', len(out))
+    for (sid, yr), L in sorted(by.items())[k::n]:
+        L = [x for x in L if x[0] not in out]
+        if not L: continue
+        o = season(sid, L); out.update(o); print(sid, yr, len(o), 'of', len(L), flush=True); json.dump(out, open(fn, 'w'), separators=(',', ':'))
+    print('with weather', len(out))
 else:
     import pandas as pd
     d = pd.read_csv('data/pbp.csv.gz', usecols=['game_id', 'stadium_id', 'roof', 'time_of_day'], low_memory=False); d = d[d.time_of_day.notna()].groupby('game_id').agg(sid=('stadium_id', 'first'), roof=('roof', 'first'), s=('time_of_day', 'first'))
