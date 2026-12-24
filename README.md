@@ -15,3 +15,6 @@ The model is a browser conversion of [nfl4th 2.0](https://github.com/nflverse/nf
 The model knows team strength only through the point spread. It does not know injuries, weather or the kicker. Overtime is not graded. ESPN's feed is unofficial and can lag or change.
 
 Not affiliated with the NFL, its teams or ESPN.
+
+## Data credit
+QB sneak flags in context.json come from FTN Data via nflverse and are shared under CC BY-SA 4.0. context.json is shared under the same licence.
