@@ -169,8 +169,16 @@
       const kick = punt === null ? fg : Math.max(fg, punt);
       return { go, fg, punt, pc, succ, fail, fp, make, miss, edge: go - kick, best: go > kick ? 'go' : punt !== null && punt > fg ? 'punt' : 'fg' };
     }
+    // grade a punt by where it ended up. px: [yards from the other team's goal line, 1 if the punting team kept the ball]
+    function punted(d, px) {
+      const P = M.punt[d.yl]; if (!P || !px) return null;
+      const [h, g] = clock(d.q, d.t), h6 = Math.max(h - 6, 0), g6 = Math.max(g - 6, 0), at = (a, m) => value({ ...(a === 100 ? { own: true, yl: KO, sd: d.sd - 7 } : a <= 0 && m ? { own: false, yl: KO, sd: -d.sd - 7 } : m ? { own: true, yl: a, sd: d.sd } : { own: false, yl: Math.min(99, 100 - a), sd: -d.sd }), h: h6, g: g6, q: d.q });
+      const w = at(px[0], px[1]); let avg = 0, spot = 0, n = 0, below = 0, same = 0;
+      P.a.forEach((a, i) => { const v = at(a, P.m[i]), p = P.p[i]; avg += p * v; if (!P.m[i] && a < 100) { spot += p * a; n += p; } if (Math.abs(v - w) < 1e-9) same += p; else if (v < w) below += p; });
+      return { w, avg, diff: w - avg, pct: below + same / 2, spot: spot / n };
+    }
     function two(d) { const [h, g] = clock(d.q, d.t), r = tries(true, d.sd, h, g, d.q); r.edge = r.go2 - r.go1; r.best = r.edge > 0 ? 'two' : 'kick'; return r; }
-    return { fourth, two, value };
+    return { fourth, two, value, punted };
   }
   root.ENGINE = { game };
 })(typeof window === 'undefined' ? globalThis : window);

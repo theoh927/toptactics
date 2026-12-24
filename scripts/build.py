@@ -44,9 +44,22 @@ def ctx(g,r,team):
         z=q.groupby('receiver_player_name').receiving_yards.agg(['count','sum']).sort_values('sum').iloc[-1];out['pl'].append(f"{z.name} {int(z['count'])} rec, {int(z['sum'])} yds")
     return out
 G={k:v for k,v in d.groupby('game_id')}
+def landed(g,r):
+    # where the next snap starts after a punt: [yards from the other team's goal line, 1 if the punting team kept it]
+    if r.touchdown==1 and pd.notna(r.td_team): return [0,1] if r.td_team==r.posteam else [100,0]
+    if r.safety==1: return None
+    half=(1,2) if r.qtr<=2 else (3,4)
+    n=g[(g.index>r.Index)&g.down.notna()&g.posteam.notna()&g.yardline_100.notna()]
+    if not len(n): return None
+    n=n.iloc[0]
+    if n.qtr not in half or n.down!=1: return None
+    y=int(n.yardline_100); return [y,1] if n.posteam==r.posteam else [100-y,0]
 out=[]
 for r,b in rows:
     b.update(w=int(r.week),tm=L.get(r.posteam,r.posteam),op=L.get(r.defteam,r.defteam),c=r.home_coach if r.posteam==r.home_team else r.away_coach,id=f"{r.game_id}_{int(r.play_id)}")
+    if b['ch']=='punt':
+        x=landed(G[r.game_id],r)
+        if x: b['px']=x
     if pd.notna(r.home_score) and pd.notna(r.away_score): b['fin']=[int(r.home_score),int(r.away_score)] if r.posteam==r.home_team else [int(r.away_score),int(r.home_score)]
     if True:
         g=G[r.game_id]; b['desc']=re.sub(r'^\(\d*:?\d+\)\s*','',str(r.desc)); b['cx']=[ctx(g,r,r.posteam),ctx(g,r,r.defteam)]

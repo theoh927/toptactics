@@ -30,8 +30,10 @@
       const q = Object.entries(s.pass).sort((a, b) => b[1].a - a[1].a)[0]; if (q) pl.push(`${q[0]} ${q[1].c}/${q[1].a}, ${q[1].y} yds, ${q[1].td} TD, ${q[1].i} INT`);
       const r = best(s.rush); if (r) pl.push(`${r[0]} ${r[1].n} rush, ${r[1].y} yds`); const w = best(s.rec); if (w) pl.push(`${w[0]} ${w[1].n} rec, ${w[1].y} yds`);
       return { t: T[t].ab, dr: done.filter(d => d.t === t).map(d => d.r), ypp: s.n ? +(s.y / s.n).toFixed(1) : null, td: [s.c3, s.a3], pl }; }
-    let lastDi = -1;
+    let lastDi = -1, pend = null;
     for (const p of plays) {
+      // where the ball was for the first snap after a punt
+      if (pend && !NOTPLAY.test(p.type?.text || '')) { const o = p.start?.team?.id, y = T[o] && toGoal(p.start, T[o].ab); if (p.start?.down === 1 && y > 0 && Math.ceil((p.period?.number || 1) / 2) === Math.ceil(pend.r.q / 2)) pend.r.px = o === pend.own ? [y, 1] : [100 - y, 0]; if (p.start?.down > 0 || isKO(p)) pend = null; }
       const text = p.text || '', type = p.type?.text || '', q = p.period?.number || 1;
       if (q >= 3 && half === 1) { half = 2; to[home] = to[away] = 3; }
       if (p.di !== lastDi) { if (lastDi >= 0) { const d = drives[lastDi]; if (d.team?.abbreviation || d.team?.id) { const id = d.team.id || idOf(d.team.abbreviation); done.push({ t: id, r: short(d) }); } } lastDi = p.di; }
@@ -43,6 +45,7 @@
         const c = /field goal/i.test(type) || /field goal is/i.test(text) ? 'fg' : /punt/i.test(type) || /\bpunts\b|punt is BLOCKED/i.test(text) ? 'punt' : type === 'Penalty' ? null : 'go';
         const yl = toGoal(p.start, T[own].ab), t0 = Math.min(900, clock + (c === 'fg' ? 4 : /TOUCHDOWN/.test(text) ? 5 : 0)), h = q % 2 ? t0 + 900 : t0, gs = q <= 2 ? h + 1800 : h;
         if (c && gs > 15) out.push({ ...row(own, q, t0), k: '4', ytg: Math.min(p.start.distance, yl), yl, ch: c, ok: c === 'go' ? /TOUCHDOWN/.test(text) && !/INTERCEPT|FUMBLES/.test(text) || (p.end?.team?.id === own && p.end?.down === 1) : c === 'fg' ? /is GOOD/i.test(text) : null, desc: text, wall: p.wallclock, id: `${g.header.id}-${prev ? prev.id : 0}-4` });
+        if (c === 'punt' && gs > 15) { const r = out.at(-1); if (p.scoringPlay || /TOUCHDOWN/.test(text) && !/NULLIFIED|REVERSED/i.test(text)) { const h = (p.homeScore ?? hs) - hs, a = (p.awayScore ?? as) - as, me = own === home ? h : a, them = own === home ? a : h; if (them >= 6) r.px = [100, 0]; else if (me >= 6) r.px = [0, 1]; } else pend = { r, own }; }
       }
       if (play) tally(p, text, type, own);
       if (cht) to[cht] = ch ? Math.min(to[cht], Math.max(0, 3 - ch[1])) : Math.max(0, to[cht] - 1);
