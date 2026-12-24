@@ -83,7 +83,7 @@
     const sb = await get('scoreboard'), games = [];
     await Promise.all(sb.events.map(async ev => {
       const c = ev.competitions[0], s = ev.status.type.state, h = c.competitors.find(x => x.homeAway === 'home'), a = c.competitors.find(x => x.homeAway === 'away');
-      const G = { id: ev.id, name: `${ab(a.team.abbreviation)} at ${ab(h.team.abbreviation)}`, state: s, score: s === 'pre' ? '' : `${a.score}-${h.score}`, detail: s === 'pre' ? '' : ev.status.type.shortDetail, date: ev.date, week: sb.week?.number, calls: [] };
+      const G = { id: ev.id, name: `${ab(a.team.abbreviation)} at ${ab(h.team.abbreviation)}`, state: s, score: s === 'pre' ? '' : `${a.score}-${h.score}`, detail: s === 'pre' ? '' : ev.status.type.shortDetail, date: ev.date, week: sb.season?.type === 3 ? { 1: 19, 2: 20, 3: 21, 5: 22 }[sb.week?.number] : sb.week?.number, calls: [] };
       games.push(G); if (s === 'pre') return;
       if (cache[ev.id]?.final) { G.calls = cache[ev.id].calls; return; }
       try { G.calls = parse(await get('summary?event=' + ev.id), ev); cache[ev.id] = { final: s === 'post', calls: G.calls }; } catch (e) { G.calls = cache[ev.id]?.calls || []; G.err = String(e.message || e); }

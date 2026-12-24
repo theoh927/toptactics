@@ -4,7 +4,7 @@
 <meta name="description" content="Live 4th down and 2-point decisions, graded. Make your call first, then see what the model and the coach did.">
 <meta property="og:title" content="Top Tactics"><meta property="og:description" content="Live 4th down and 2-point decisions, graded. Make your call first.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><meta property="og:image" content="https://theoh927.github.io/toptactics/brand/share-card.png?v=4"><meta property="og:url" content="https://theoh927.github.io/toptactics/"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#1d6b41"><meta name="apple-mobile-web-app-title" content="Top Tactics">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head><body>
 <header><div class="w"><a class="logo" href="#live"><svg class="mk" viewBox="50 60 300 280" aria-hidden="true"><path d="M200 60V340" stroke="var(--ac)" stroke-width="13"/><path fill="currentColor" d="M62 102h118v46h-36.0v150h-46v-150h-36.0zM220 102h118v46h-36.0v150h-46v-150h-36.0z"/></svg><h1>Top Tactics</h1></a><nav aria-label="Views"><a href="#live">Live</a><a href="#calls">Calls</a><a href="#lab">Lab</a><a href="#you">You</a><a href="#coaches">Coaches</a></nav><div class="tools"><button id="inst" type="button" hidden>Add to phone</button><button id="theme" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="au"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></g><g class="sun"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.800 1.800M17.200 17.200L19 19M5 19l1.800-1.800M17.200 6.800L19 5"/></g><path class="moon" d="M20 14.500A8.500 8.500 0 019.500 4 8.500 8.500 0 1020 14.500z"/></svg></button></div></div></header>
 <main class="w">
@@ -12,12 +12,13 @@
 
 <div id="dock" hidden><i id="dc"></i><span class="big" id="dv"></span><span id="de"></span><span class="sm mut" id="ds"></span></div><div id="tip" hidden></div>
 <section id="lab" hidden>
+ <div id="intro" hidden><p><b>Real NFL 4th downs, and you make the call.</b> Then see what the numbers and the coach said.</p><button type="button" class="hw">How it works</button></div>
  <div class="top"><div><p id="src" class="mut"></p><h2 id="sit"></h2></div><div class="seg"><button id="m4" type="button">4th down</button><button id="m2" type="button">2-point try</button><button id="reset" type="button">Reset</button></div></div>
  <svg id="field" viewBox="0 0 1200 250" role="img" aria-label="Ball position on the field"></svg>
  <div id="quiz" hidden><h3>What would you do?</h3><p class="mut">Make your call before the answer shows.</p><div id="picks"></div></div>
  <div id="ans">
  <div class="two">
-  <div><p class="mut">The model says</p><p id="verdict" class="big"></p><p id="vsub"></p><div id="opts"></div><div id="why"><h3>Why</h3><div id="whyt"></div></div><div class="facts" id="facts"></div><button id="next" type="button">Next call</button></div>
+  <div><div id="res" hidden></div><p class="mut">The model says</p><p id="verdict" class="big"></p><p id="vsub"></p><div id="opts"></div><div class="seg act" id="act"><button id="next" type="button">Next call</button><button id="share" type="button">Share this call</button></div><div id="why"><h3>Why</h3><div id="whyt"></div></div><div class="facts" id="facts"></div></div>
   <div class="ctl" id="ctl">
    <h3>Change the situation</h3>
    <label class="d4">Yards to go<output id="o-ytg"></output><input type="range" id="ytg" min="1" max="30"></label>
@@ -50,13 +51,14 @@
  <p class="mut sm" id="n"></p><div id="list"></div><button id="more" type="button">Show more</button>
 </section>
 
-<section id="live" hidden><div id="idle" hidden><h2 id="ih"></h2><p id="ip"></p><button id="ib" type="button">Make a real call</button></div><h2>Live calls</h2><p class="mut" id="lmsg"></p><div id="games"></div><div id="pend"></div><div id="llist"></div></section>
+<section id="live" hidden><div id="idle" hidden><h2 id="ih"></h2><p id="ip"></p><div class="seg"><button id="ib" type="button">Make a real call</button><button type="button" class="hw ln">How it works</button></div></div><h2>Live calls</h2><p class="mut" id="lmsg"></p><div id="games"></div><div id="pend"></div><div id="llist"></div></section>
 <section id="you" hidden><h2 id="yh"></h2><p class="mut" id="ys"></p><div class="nums" id="yn"></div><h3 id="sph">Where you leak win probability</h3><p class="mut sm">Points of win probability given up per pick. Shorter is better.</p><div id="sp"></div></section>
 <section id="coaches" hidden><div id="cl"><h2>How coaches really decide on 4th down</h2><p class="mut" id="cn"></p><div class="seg" style="margin-top:14px"><select id="srt" aria-label="Sort by"><option value="agg">Most aggressive</option><option value="con">Most conservative</option><option value="p">Best on clear calls</option><option value="a">Goes when he clearly should</option><option value="l">Least win probability given up</option></select></div><ol id="tl"></ol></div><div id="cd" hidden></div></section>
-<footer class="mut sm" style="margin-top:36px;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px"><p>Model: <a href="https://github.com/nflverse/nfl4th">nfl4th 2.0</a> by Ben Baldwin and Sebastian Carl, converted to run in your browser. Season plays: <a href="https://github.com/nflverse/nflverse-data">nflverse</a>. Live plays: ESPN's public feed, which can lag or change without notice.</p><p>The model knows team strength only through the point spread. It does not know injuries, weather or who is kicking. Regulation only.</p><p>Your quiz picks stay on this device. Not affiliated with the NFL, its teams or ESPN.</p></footer>
+<footer class="mut sm" style="margin-top:36px;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:6px"><p><button type="button" class="hw ln">How it works</button></p><p>Model: <a href="https://github.com/nflverse/nfl4th">nfl4th 2.0</a> by Ben Baldwin and Sebastian Carl, converted to run in your browser. Season plays: <a href="https://github.com/nflverse/nflverse-data">nflverse</a>. Live plays: ESPN's public feed, which can lag or change without notice.</p><p>The model knows team strength only through the point spread. It does not know injuries, weather or who is kicking. Regulation only.</p><p>Your quiz picks stay on this device. Not affiliated with the NFL, its teams or ESPN.</p></footer>
 </main>
+<dialog id="hiw" aria-labelledby="hiwh"><h3 id="hiwh">How Fourthright works</h3><p class="mut">Fourthright is the 4th down tool inside Top Tactics.</p><dl><dt>You go first</dt><dd>Every play is real, from this season or a game on right now. Pick before the answer shows.</dd><dt>The model compares your choices</dt><dd>It works out the chance of winning after each one, from the score, clock, field position, timeouts and point spread.</dd><dt>One point is 1% of a win</dt><dd>If going for it wins 79% of the time and punting wins 72%, punting costs 7 points.</dd><dt>Under 2 points is a toss-up</dt><dd>The model is not precise enough to call those a mistake.</dd><dt>What it cannot see</dt><dd>Injuries, weather, who is kicking, or how a matchup is going.</dd></dl><button type="button" onclick="this.parentNode.close()">Got it</button></dialog>
 <dialog id="how" aria-labelledby="hh"><img src="icon-180.png" alt=""><h3 id="hh">Put Top Tactics on your phone</h3><ol id="hs"></ol><button type="button" onclick="this.parentNode.close()">Got it</button></dialog>
-<script src="model.js?v=2"></script><script src="engine.js?v=2"></script><script src="explain.js?v=2"></script><script src="live.js?v=2"></script>
+<script src="model.js?v=2"></script><script src="engine.js?v=2"></script><script src="explain.js?v=2"></script><script src="live.js?v=3"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -87,7 +89,7 @@ for(const id of['ytg','sd','t']){const box=$('c-'+id);let hit=null,on=false;cons
 let out=false;const io=new IntersectionObserver(([e])=>{out=!e.isIntersecting&&e.boundingClientRect.top<0;dock()});io.observe($('verdict'));
 function dock(){$('dock').hidden=!out||$('lab').hidden||$('ans').hidden}
 $('next').onclick=()=>{const a=feed(),i=a.findIndex(c=>c.id===from?.id),b=[...a.slice(i+1),...a.slice(0,Math.max(i,0))],n=b.find(c=>!picks[c.id])||b[0];if(n)open(n)};
-$('m4').onclick=()=>{from=null;set({k:'4',ytg:st.k==='2'?2:st.ytg,yl:st.k==='2'?45:st.yl})};$('m2').onclick=()=>{from=null;set({k:'2'})};
+const own=()=>{from=null;if(CL.test(location.hash))history.replaceState(null,'','#lab')};$('m4').onclick=()=>{own();set({k:'4',ytg:st.k==='2'?2:st.ytg,yl:st.k==='2'?45:st.yl})};$('m2').onclick=()=>{own();set({k:'2'})};
 $('reset').onclick=()=>set(pick(from||calls[0]||st));
 
 function field(){const x=y=>100+(100-y)*10,b=st.k==='4'?st.yl:2,f=Math.max(b-st.ytg,0);let s='<rect width="1200" height="250" fill="#1d6b41"/>';
@@ -126,7 +128,9 @@ async function strips(){const me=++run,s={...st},go=s.k==='4'?'go for it':'clear
  const h=reach(s.yl),k=h.kick==='fg'?'kick the field goal':'punt',here=cap(s.yl===50?'at midfield':'at '+(s.yl>50?'your own ':'their ')+(s.yl>50?100-s.yl:s.yl));
  $('fr').textContent=h.n===0?`${here}: ${k} on any 4th down.`:`${here}: go for it on ${h.n===h.max?h.max<10?'any 4th down':'4th & 10 or shorter':h.n===1?'4th & 1 only':`4th & ${h.n} or shorter`}${h.n===h.max?'':`, otherwise ${k}`}. ${h.clear===0?'Even the shortest is close to a toss-up.':h.clear<h.n?`It is clear-cut through 4th & ${h.clear}, then close to a toss-up.`:''}`;
 }
-function lab(){const s=st,f4=s.k==='4',hid=hidden(from),same=from&&KEYS.every(k=>from[k]===s[k]);
+function result(same){const R=$('res'),me=from&&(picks[from.id]?.p??picks[from.id]);R.hidden=!from||!same;if(R.hidden)return;const v=vals(from),m=me?Math.max(...Object.values(v))-v[me]:0,W=from.ch==null;
+ R.className=me?m<.02?'ok':'no':'';R.innerHTML=(me?`<p class="big">${m<.0005?'You made the right call':m<.02?'Close enough':`That cost you ${pts(m)} points`}</p>`:'')+`<dl>${me?`<dt>You</dt><dd>${NAME[me]}${m>=.0005&&m<.02?`, a toss-up worth ${pts(m)} points`:''}</dd>`:''}<dt>${esc(from.tm)}</dt><dd>${W?'Waiting to see what the coach does':`${cap(DID[from.ch])}${from.cost>=.02?`, giving up <b class="bad">${pts(from.cost)} points</b>`:Math.abs(from.e)<.02?', a toss-up either way':', the right call'}`}</dd></dl>`}
+function lab(){$('intro').hidden=!from||Object.keys(picks).length>0;const s=st,f4=s.k==='4',hid=hidden(from),same=from&&KEYS.every(k=>from[k]===s[k]);
  document.querySelectorAll('.d4').forEach(e=>e.hidden=!f4);$('m4').ariaPressed=f4;$('m2').ariaPressed=!f4;$('kgo').textContent=f4?'Go for it':'Go for 2';$('kfg').textContent=f4?'Field goal':'Extra point';$('sdl').textContent=f4?'Score':'Score before the try';
  $('src').textContent=from?`${from.g}, ${from.tm} ball${same?'':' (changed from the real play)'}`:'Your own scenario';
  $('sit').textContent=`${title(s)}. ${when(s)}`;field();
@@ -135,11 +139,11 @@ function lab(){const s=st,f4=s.k==='4',hid=hidden(from),same=from&&KEYS.every(k=
  dock();if(hid){run++;$('picks').innerHTML='';for(const c of Object.keys(vals(from))){if(c==='fg'&&from.yl>52&&from.ch!=='fg')continue;const b=document.createElement('button');b.type='button';b.textContent=NAME[c];b.onclick=()=>{const v=vals(from),m=Math.max(...Object.values(v));picks[from.id]={p:c,cost:m-v[c],ch:from.ch,coach:v[from.ch]==null?null:m-v[from.ch],k:from.k,ytg:from.ytg,yl:from.yl,sd:from.sd,q:from.q,t:from.t,e:grade(from).e};put('picks',picks);lab();list();you();liveList()};$('picks').append(b)}return}
  const r=evalS(s),v=f4?{go:r.go,fg:r.fg,punt:r.punt}:{two:r.go2,kick:r.go1},e=Math.abs(r.edge),size=e<.02?'Toss-up':e<.05?'Clear call':'Strong call';
  $('verdict').textContent=NAME[r.best];$('vsub').textContent=`${size}: ${pts(r.edge)} points of win probability better than ${isGo(r.best)?'kicking':'going for it'}`;
- $('dc').className=isGo(r.best)?'go':r.best;$('dv').textContent=NAME[r.best];$('de').textContent='+'+pts(r.edge);$('ds').textContent=`${title(s)}. ${when(s)}`;$('next').hidden=!from;
+ $('dc').className=isGo(r.best)?'go':r.best;$('dv').textContent=NAME[r.best];$('de').textContent='+'+pts(r.edge);$('ds').textContent=`${title(s)}. ${when(s)}`;$('act').hidden=!from;result(same);
  $('opts').innerHTML=Object.entries(v).filter(([,x])=>x!=null).map(([k,x])=>`<div class="opt"><span>${SHORT[k]}</span><span><i class="${isGo(k)?'go':k}" style="width:${Math.max(x*100,1)}%"></i></span><b>${pct(x)}</b></div>`).join('');
  const F=[];if(f4){F.push(`Win chance if it works: <b>${pct(r.succ)}</b>. If it fails: <b>${pct(r.fail)}</b>.`);if(r.fp>.01)F.push(`Field goal from ${s.yl+18}: <b>${pct(r.fp)}</b> to make.`)}
  else F.push(`Chance to convert: <b>${pct(r.c2)}</b>. Needed to break even: <b>${pct((r.go1-r.w0)/(r.w2-r.w0))}</b>.`);
- if(from){const me=picks[from.id]?.p??picks[from.id];if(same&&!from.ch)F.push('<b>Waiting to see what the coach does.</b>');else if(same)F.push(`<b class="${from.cost>=.02?'bad':''}">${esc(from.tm)} ${DID[from.ch]}${from.cost>=.02?`, giving up ${pts(from.cost)} points`:from.cost?', a toss-up either way':', the right call'}.</b>`);if(me&&same)F.push(`You said: <b>${SHORT[me]}</b>. ${(m=>m<.0005?'The best choice.':m<.02?`Close enough, it cost ${pts(m)} points.`:`That cost ${pts(m)} points.`)(Math.max(...Object.values(vals(from)))-vals(from)[me])}`);if(same&&from.desc)F.push(`<span class="mut sm">${esc(from.desc)}</span>`)}
+ if(from){if(same&&from.desc)F.push(`<span class="mut sm">${esc(from.desc)}</span>`)}
  $('facts').innerHTML=F.map(x=>`<p>${x}</p>`).join('');
  $('whyt').innerHTML=EXPLAIN.why(s,r,from?from.tm:undefined,from?from.op:undefined).map(x=>`<p>${esc(x)}</p>`).join('');
  for(const k of['ytg','yl','sd','t','spread'])$(k).value=k==='yl'?s.yl:s[k];
@@ -150,7 +154,15 @@ $('yl').style.direction='rtl';
 function vals(c){return c.v??=(()=>{const r=evalS(pick(c));return c.k==='4'?{go:r.go,fg:r.fg,...(r.punt==null?{}:{punt:r.punt})}:{two:r.go2,kick:r.go1}})()}
 function grade(c){if(c.e==null){const r=evalS(pick(c));c.e=r.edge;c.cost=!c.ch||isGo(c.ch)===(r.edge>0)?0:Math.abs(r.edge)}return c}
 function right(c,p){const v=vals(c);return v[p]>=Math.max(...Object.values(v))-.02}
-function open(c){from=grade(c);st=pick(c);location.hash='lab';show();lab();scrollTo(0,0)}
+const GONE='That play is not available. Pick another one here.',NW=t=>t==='LA'?'LAR':t,key=c=>`#call=${c.w||c.wk}-${NW(c.tm)}-${c.q}-${c.t}-${c.k}`,CL=/^#call=(\d+)-([A-Z]{2,3})-([1-4])-(\d+)-([42])$/;
+function open(c){from=grade(c);st=pick(c);if(location.hash!==key(c))location.hash=key(c);show();lab();scrollTo(0,0)}
+// a link to one play: week, team, quarter, seconds left, kind. Live and season data can differ by a few seconds, so take the nearest
+async function findCall(h){const m=h.match(CL);if(!m)return;const [,w,t,q,s,k]=m,near=a=>a.filter(c=>+(c.w||c.wk)===+w&&NW(c.tm)===t&&c.q===+q&&c.k===k&&Math.abs(c.t-s)<=10).sort((a,b)=>Math.abs(a.t-s)-Math.abs(b.t-s))[0];
+ return (info.weeks.includes(+w)&&near(await wkf(+w)))||near(live.flatMap(g=>g.calls))||(await poll(),near(live.flatMap(g=>g.calls)))}
+const say=(t,el)=>{const T=$('tip'),q=el.getBoundingClientRect();T.textContent=t;T.hidden=false;const w=T.offsetWidth/2+8;T.style.left=Math.min(innerWidth-w,Math.max(w,q.left+q.width/2))+'px';T.style.top=q.top-8+'px';setTimeout(()=>{T.hidden=true},1800)};
+$('share').onclick=async()=>{const url=location.origin+location.pathname+key(from),text=`${from.g}. ${title(from)}. ${when(from)}. What would you do?`;if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'Top Tactics',text,url})}catch{}}else try{await navigator.clipboard.writeText(text+' '+url);say('Link copied',$('share'))}catch{prompt('Copy this link',url)}};
+document.querySelectorAll('.hw').forEach(b=>b.onclick=()=>$('hiw').showModal());
+async function route(){if(CL.test(location.hash)&&(!from||key(from)!==location.hash)){const h=location.hash,c=await findCall(h);if(location.hash!==h)return;if(c)return open(c);history.replaceState(null,'','#calls');show();$('n').textContent=GONE;return}show();scrollTo(0,0)}
 
 const hash=x=>{let h=7;for(const c of x)h=(h*31+c.charCodeAt(0))>>>0;return h};
 function feed(){if(from&&live.some(g=>g.calls.some(c=>c.id===from.id)))return liveCalls();const g=$('gm').value,f=$('fl').value;
@@ -183,7 +195,7 @@ $('ib').onclick=()=>{const a=feed(),n=a.find(c=>!picks[c.id])||a[0];if(n)open(n)
  paint();setInterval(paint,30000);document.addEventListener('visibilitychange',paint)}
 let ltimer,busy=false,okAt=0;
 async function poll(){if(busy)return;busy=true;clearTimeout(ltimer);let wait=60000;try{const g=await LIVE.poll(),old=new Map(live.flatMap(x=>x.calls).map(c=>[c.id,c]));
-  for(const x of g)x.calls=x.calls.map(c=>{const o=old.get(c.id);if(o&&KEYS.every(k=>o[k]===c[k])&&o.ch===c.ch)return o;grade(c);const me=picks[c.id];if(c.ch&&me&&typeof me==='object'&&me.coach==null){const v=vals(c);me.ch=c.ch;me.coach=v[c.ch]==null?null:Math.max(...Object.values(v))-v[c.ch];put('picks',picks)}return c});
+  for(const x of g)x.calls=x.calls.map(c=>{c.wk=x.week;const o=old.get(c.id);if(o&&KEYS.every(k=>o[k]===c[k])&&o.ch===c.ch)return o;grade(c);const me=picks[c.id];if(c.ch&&me&&typeof me==='object'&&me.coach==null){const v=vals(c);me.ch=c.ch;me.coach=v[c.ch]==null?null:Math.max(...Object.values(v))-v[c.ch];put('picks',picks)}return c});
   live=g;okAt=Date.now();const on=g.filter(x=>x.state==='in').length;wait=on?15000:g.some(x=>x.state==='pre'&&new Date(x.date)-Date.now()<9e5)?30000:300000;
   $('lmsg').textContent=on?`${on} game${on===1?'':'s'} on now. New calls appear here on their own.`:g.some(x=>x.calls.length)?'No games on right now. These are the latest graded calls.':'No games on right now. Calls will appear here once a game starts.';
   liveList();if(from){const n=g.flatMap(x=>x.calls).find(c=>c.id===from.id);if(n&&n!==from){const same=KEYS.every(k=>from[k]===st[k]);from=n;if(same)st=pick(n);lab()}}
@@ -200,7 +212,7 @@ function coaches(){const s=$('srt').value,M={agg:[c=>-c.trig,c=>T1(c.trig)+' pts
 function coach(c){$('cl').hidden=true;$('cd').hidden=false;const [k,t]=style(c),L=league,BN=['Go is better by 2 or more','Go is better by 1 to 2','Go is better by less than 1','Kicking is better by less than 1','Kicking is better by 1 to 2'];
  const diff=c.all.g-c.all.e,near=c.flip,lr=L.flip[0]/L.flip[1],mx=Math.max(.12,...c.sit.filter(x=>x.n>4).map(x=>Math.abs(x.g-x.e)/x.n));
  $('cd').innerHTML=`<button type="button" id="cbk">All coaches</button><h2 style="margin-top:16px;font-size:34px">${esc(c.c)}, ${esc(c.tm)}</h2><p class="lead"><b class="tag ${k}" style="font-size:inherit">${t}.</b> He goes for it about half the time once the edge reaches <b>${T1(c.trig)} points</b> of win probability. The league average is ${T1(L.trig)}. He went for it ${c.all.g} times where an average coach in the same spots would have gone ${c.all.e.toFixed(1)} times.</p>
- <div class="cols"><div><h3>How close does it have to be?</h3><p class="mut sm">How often he goes for it, by what the model says. The dark line is the league average.</p><div class="bd">${BN.map((n,i)=>{const b=c.bands[i],l=L.bands[i][0]/L.bands[i][1];return `<div><b>${n}</b><b>${b.n?b.g+' of '+b.n:'None yet'}</b><span class="tr"><i style="width:${b.n?b.g/b.n*100:0}%"></i><u style="left:${l*100}%"></u></span><span class="mut sm">${b.n?P0(b.g/b.n)+', ':''}league ${P0(l)}${b.n&&b.n<8?'. Few calls':''}</span></div>`}).join('')}</div>
+ <div class="cols"><div><h3>How close does it have to be?</h3><p class="mut sm">How often he goes for it, by what the model says. The upright line is the league average.</p><div class="bd">${BN.map((n,i)=>{const b=c.bands[i],l=L.bands[i][0]/L.bands[i][1];return `<div><b>${n}</b><b>${b.n?b.g+' of '+b.n:'None yet'}</b><span class="tr"><i style="width:${b.n?b.g/b.n*100:0}%"></i><u style="left:${l*100}%"></u></span><span class="mut sm">${b.n?P0(b.g/b.n)+', ':''}league ${P0(l)}${b.n&&b.n<8?'. Few calls':''}</span></div>`}).join('')}</div>
  <p style="margin-top:16px">On near coin-flips, within 1 point either way, he went for it <b>${near.g} of ${near.n}</b> times. The league does it ${P0(lr)} of the time, so nearly every coach kicks when it is close.</p></div>
  <div><h3>Where he is bolder or safer</h3><p class="mut sm">Compared with an average coach facing the same calls. Right is bolder, left is safer.</p><div class="bd">${c.sit.filter(x=>x.n>4).map(x=>{const v=(x.g-x.e)/x.n,w=Math.abs(v)/mx*50;return `<div><b>${x.s}</b><span class="sm">Went ${x.g}, expected ${x.e.toFixed(1)}</span><span class="dv"><i style="${v>=0?'left:50%':'right:50%'};width:${w}%;background:var(${v>=0?'--go':'--bad'})"></i></span></div>`}).join('')}</div></div></div>
  <h3>Results</h3><p>${c.right} of ${c.clear} clear calls right. Went for it ${c.goD} of the ${c.goS} times it was clearly right. Converted ${c.conv} of ${c.att} attempts.${c.two?` Made ${c.twoOk} of ${c.two} two-point tries.`:' Has not gone for 2 in regulation.'}</p>
@@ -208,14 +220,14 @@ function coach(c){$('cl').hidden=true;$('cd').hidden=false;const [k,t]=style(c),
  $('cbk').onclick=()=>{$('cd').hidden=true;$('cl').hidden=false;scrollTo(0,0)};scrollTo(0,0);
  Promise.all(c.worst.map(async([w,id])=>(await wkf(w)).find(x=>x.id===id))).then(a=>$('cw')?.replaceChildren(...a.filter(Boolean).map(rowEl))).catch(()=>{if($('cw'))$('cw').textContent='Those calls did not load.'})}
 $('srt').onchange=coaches;
-function show(){const V=['live','calls','lab','you','coaches'],v=V.includes(location.hash.slice(1))?location.hash.slice(1):live.some(g=>g.state==='in')?'live':'lab';for(const i of V)$(i).hidden=i!==v;dock();document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
-addEventListener('hashchange',()=>{show();scrollTo(0,0)});
+function show(){const V=['live','calls','lab','you','coaches'],v=CL.test(location.hash)?'lab':V.includes(location.hash.slice(1))?location.hash.slice(1):live.some(g=>g.state==='in')?'live':'lab';for(const i of V)$(i).hidden=i!==v;dock();document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+addEventListener('hashchange',route);
 async function start(d){try{let cj;[info,cj]=await Promise.all(['season.json','coaches.json'].map(u=>fetch(u).then(r=>r.json())));teams=cj.coaches;league=cj.league;calls=await wkf(info.weeks.at(-1))}catch{$('load').textContent='The play data did not load. Refresh to try again.';return}
- const wk=info.weeks.at(-1);$('cn').textContent=`${info.season} season through week ${wk}. Points are win probability: how big an edge a coach needs before he goes for it about half the time. The league average is ${T1(league.trig)}. Tap a coach for his tendencies.`;
+ const wk=info.weeks.at(-1);$('cn').textContent=`${info.season} season through week ${wk}. Points are win probability: how big an edge a coach needs before he goes for it about half the time. The league average is ${T1(league.trig)}. This is one season, so a gap of a few tenths means little. Tap a coach for his tendencies.`;
  $('wks').innerHTML=[...info.weeks].reverse().map(w=>`<option value="${w}">Week ${w}</option>`).join('')+'<option value="all">All season</option>';$('wk').textContent=`Week ${wk} calls`;
  $('gm').innerHTML='<option value="">All teams</option>'+teams.map(t=>`<option value="${esc(t.tm)}">${esc(t.tm)}, ${esc(t.c)}</option>`).join('');
  const top=[...calls].sort((a,b)=>b.cost-a.cost);from=calls.find(c=>c.id===d?.id)||(d?.st?null:top.find(c=>!picks[c.id])||top[0]);st=d?.st||pick(from||top[0]);
- $('load').hidden=true;show();list();coaches();you();lab();window.claude?.hot?.snapshot?.(()=>({st,id:from?.id}));poll()}
+ $('load').hidden=true;let gone=false;const link=CL.test(location.hash);if(link){const h=location.hash,c=await findCall(h);if(c){from=grade(c);st=pick(c)}else{history.replaceState(null,'','#calls');gone=true}}show();list();if(gone)$('n').textContent=GONE;coaches();you();lab();window.claude?.hot?.snapshot?.(()=>({st,id:from?.id}));poll()}
 const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script></body></html>
