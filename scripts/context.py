@@ -21,5 +21,11 @@ for w in json.load(open('season.json'))['weeks']:
         k=K.setdefault(C[r['id']]+'|'+r['tm'],[[[0,0] for _ in range(6)] for _ in range(WK)])
         for x in(k,G):
             for i in range(w-1,WK):z=x[i][band(r['e'])];z[0]+=r['ch']=='go';z[1]+=1
-json.dump(dict(week=WK,teams=T,league=LG,coaches=K,coachLeague=G),open('context.json','w'),separators=(',',':'))
+# kickoff conditions for each game: [roof, temperature, wind mph, sky]
+import re
+def wx(r):
+    s=str(r.weather) if isinstance(r.weather,str) else '';t=re.search(r'Temp: (-?\d+)',s);w=re.search(r'Wind: ?[A-Za-z]* ?(\d+) ?mph',s);k=re.split(r'\s*Temp:',s)[0].strip()
+    return [str(r.roof),int(t[1]) if t else None,int(w[1]) if w else None,k[:40]]
+W={r.game_id:wx(r) for r in d.drop_duplicates('game_id').itertuples()}
+json.dump(dict(week=WK,wx=W,teams=T,league=LG,coaches=K,coachLeague=G),open('context.json','w'),separators=(',',':'))
 print('context',WK,LG[-1],[round(g/n,2) for g,n in G[-1]],os.path.getsize('context.json'))
