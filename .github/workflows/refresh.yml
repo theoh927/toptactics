@@ -28,9 +28,10 @@ jobs:
           node scripts/grade.js
           node scripts/coaches.js
           python scripts/context.py
+          python scripts/plays.py
       - name: Save if anything changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add weeks coaches.json season.json context.json
+          git add weeks coaches.json season.json context.json plays.bin spots.json
           git diff --cached --quiet || (git commit -m "Refresh season data" && git pull --rebase && git push)
