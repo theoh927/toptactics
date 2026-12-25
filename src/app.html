@@ -11,14 +11,28 @@
 <div id="dock" hidden><i id="dc"></i><span class="big" id="dv"></span><span id="de"></span><span class="sm mut" id="ds"></span></div><div id="tip" hidden></div>
 <section id="lab" hidden>
  <div id="intro" hidden><p><b>Real NFL 4th downs, and you make the call.</b> Then see what the numbers and the coach said.</p><button type="button" class="hw">How it works</button></div>
- <div class="top"><div><p class="mut" id="pos"></p><p id="src" class="mut"></p><h2 id="sit"></h2><div id="tos"></div><p id="wxl"></p><p id="passl" hidden></p></div><div class="seg"><button id="m4" type="button">4th down</button><button id="m2" type="button">2-point try</button><a href="/overtime">Overtime</a><a href="/end-of-half">End of half</a><a href="/penalties">Penalties</a></div></div>
+ <div class="top"><div><p class="mut" id="pos"></p><p id="src" class="mut"></p><h2 id="sit"></h2><div id="tos"></div><p id="wxl"></p><p id="passl" hidden></p></div><div class="seg" id="mode"><button id="m4" type="button">4th down</button><button id="m2" type="button">2-point try</button><a href="/overtime">Overtime</a><a href="/end-of-half">End of half</a><a href="/penalties">Penalties</a></div></div>
  <svg id="field" viewBox="0 0 1200 250" role="img" aria-label="Ball position on the field"></svg>
  <div id="quiz" hidden><h3>What would you do?</h3><p class="mut">Make your call before the answer shows.</p><div id="picks"></div><button type="button" id="skip" class="ln">Skip this one</button></div>
  <div id="ans">
  <div class="two">
-  <div><div id="edited" hidden><p><b>You changed this play.</b> The answer below is for your version.</p><button type="button" id="reset2">Back to the real play</button></div><div id="res" hidden></div><div class="seg act" id="act"><button id="next" type="button">Next call</button><button id="share" type="button">Share this call</button></div><p class="mut">The call by the numbers</p><p id="verdict" class="big"></p><p id="vsub"></p><div id="opts"></div><div id="our" hidden><h3>How we got this number</h3><div id="ourt"></div></div><details class="more" id="trd"><summary>See it as a decision tree</summary><div id="tree"></div></details><div id="wkn" hidden><h3>Worth knowing</h3><div id="wknt"></div></div><details class="more" id="dfd" hidden><summary id="dfs"></summary><div id="dft"></div></details><div id="nfl"><h3>What NFL teams do here</h3><p id="spot"></p><details class="more" id="tune"><summary>Closest plays, and what counts as similar</summary><ol id="close"></ol><div class="tn"><label>Distance<select id="tn-d"><option value="0">Closest</option><option value="1">A little wider</option><option value="2">Wider</option></select></label><label>Field position<select id="tn-f"><option value="0">Within 5 yards</option><option value="1">Within 10 yards</option><option value="2">Within 15 yards</option><option value="3">Anywhere</option></select></label><label>Score<select id="tn-s"><option value="0">Same range</option><option value="1">Wider range</option><option value="2">Any score</option></select></label><label>Time<select id="tn-t"><option value="0">Same part of the game</option><option value="1">Wider part of the game</option><option value="2">Any time</option></select></label><label>Seasons<select id="tn-y"><option value="0">Since 2022</option><option value="1">Since 2018</option><option value="2">Since 2015</option></select></label></div><button type="button" id="tauto">Back to the best match</button></details><p id="rate"></p></div><div id="clk" hidden><h3>What the clock does here</h3><div id="clt"></div></div><div id="kk" hidden><h3>The kicker</h3><p id="kkt"></p><label class="mut">Try another kicker <select id="kks"></select></label></div><div id="cnd" hidden><h3>Conditions</h3><div id="cndt"></div></div><div id="snk" hidden><h3>What if they call a certain play?</h3><div class="seg" id="snb"></div><p id="snt" aria-live="polite"></p><p class="mut sm" id="snn"></p></div><div id="chg" hidden><h3>Something the model cannot see?</h3><div class="seg" id="chb"></div><p id="cht" aria-live="polite"></p></div><div id="why"><h3>Why</h3><div id="whyt"></div><details class="more"><summary>Show me the math, step by step</summary><ol id="mth"></ol></details></div><div class="facts" id="facts"></div></div>
-  <div class="ctl" id="ctl">
-   <h3>Change the situation</h3><div id="real"><p id="realt"></p><button id="reset" type="button">Back to the real play</button></div>
+  <div><div id="edited" hidden><p><b>You changed this play.</b> The answer below is for your version.</p><button type="button" id="reset2">Back to the real play</button></div><div id="res" hidden></div>
+  <p class="mut nm">The call by the numbers</p><p id="verdict" class="big"></p><p id="vsub"></p><div id="opts"></div><p id="why1"></p>
+  <div class="seg act" id="act"><button id="next" type="button">Next call</button><button id="share" type="button">Share this call</button></div>
+  <div id="nfl"><h3>What NFL teams do here</h3><p id="spot"></p><details class="more" id="tune"><summary>Closest plays, and what counts as similar</summary><p id="tnm" class="mut sm"></p><ol id="close"></ol><div class="tn"><label>Distance<select id="tn-d"><option value="0">Closest</option><option value="1">A little wider</option><option value="2">Wider</option></select></label><label>Field position<select id="tn-f"><option value="0">Within 5 yards</option><option value="1">Within 10 yards</option><option value="2">Within 15 yards</option><option value="3">Anywhere</option></select></label><label>Score<select id="tn-s"><option value="0">Same range</option><option value="1">Wider range</option><option value="2">Any score</option></select></label><label>Time<select id="tn-t"><option value="0">Same part of the game</option><option value="1">Wider part of the game</option><option value="2">Any time</option></select></label><label>Seasons<select id="tn-y"><option value="0">Since 2022</option><option value="1">Since 2018</option><option value="2">Since 2015</option></select></label></div><button type="button" id="tauto">Back to the best match</button></details><p id="rate"></p></div>
+  <div id="wkn" hidden><h3>Worth knowing</h3><div id="wknt"></div></div>
+  <h3 class="fh">Go deeper</h3><p class="mut sm fh">Tap a row to open it. It stays the way you leave it.</p>
+  <details class="more fold" id="f-why"><summary><span>Why, with the math<small></small></span></summary><div class="fb"><div id="why"><div id="whyt"></div><div class="facts" id="facts"></div><ol id="mth"></ol><div id="trd"><div id="tree"></div></div></div></div></details>
+<details class="more fold" id="f-num"><summary><span>How we got this number<small></small></span></summary><div class="fb"><div id="our" hidden><div id="ourt"></div></div></div></details>
+<details class="more fold" id="f-clk"><summary><span>What the clock does here<small></small></span></summary><div class="fb"><div id="clk" hidden><div id="clt"></div></div></div></details>
+<details class="more fold" id="f-cnd"><summary><span>Conditions<small></small></span></summary><div class="fb"><div id="cnd" hidden><div id="cndt"></div></div></div></details>
+<details class="more fold" id="f-kk"><summary><span>The kicker<small></small></span></summary><div class="fb"><div id="kk" hidden><p id="kkt"></p><label class="mut">Try another kicker <select id="kks"></select></label></div></div></details>
+<details class="more fold" id="dfd" hidden><summary><span><span id="dfs"></span><small>Blitzing, red zone and pass defense</small></span></summary><div class="fb" id="dft"></div></details>
+<details class="more fold" id="f-tm"><summary><span><span id="ftm"></span><small></small></span></summary><div class="fb"></div></details>
+<details class="more fold" id="f-gm"><summary><span>How the game had gone<small></small></span></summary><div class="fb"></div></details>
+
+  </div>
+  <div class="ctl" id="ctl"><details class="more fold" id="f-try"><summary><span>Change this play<small>Try a different distance, score or clock</small></span></summary><div class="fb"><div id="real"><p id="realt"></p><button id="reset" type="button">Back to the real play</button></div>
    <label class="d4">Yards to go<output id="o-ytg"></output><input type="range" id="ytg" min="1" max="30"></label>
    <label class="d4">Ball on<output id="o-yl"></output><input type="range" id="yl" min="1" max="98"></label>
    <label><span id="sdl">Score</span><output id="o-sd"></output><input type="range" id="sd" min="-21" max="21"></label>
@@ -29,9 +43,8 @@
    <div class="seg" id="dt"><span>Defense timeouts</span></div>
    <label>Point spread<output id="o-spread"></output><input type="range" id="spread" min="-17" max="17" step="0.5"></label>
    <div class="seg" id="out"><span>Stadium</span></div>
-   </div></details>
-  </div>
- </div>
+   </div></details><div id="snk" hidden><h3>What if they call a certain play?</h3><div class="seg" id="snb"></div><p id="snt" aria-live="polite"></p><p class="mut sm" id="snn"></p></div><div id="chg" hidden><h3>Something the model cannot see?</h3><div class="seg" id="chb"></div><p id="cht" aria-live="polite"></p></div></div></details>
+<details class="more fold" id="f-map"><summary><span>Where the answer changes<small>By distance, score, clock and field position</small></span></summary><div class="fb">
  <div class="key"><span><i class="go"></i>Clear go, 2 points or more</span><span><i class="t2"></i>Toss-up, 1 to 2</span><span><i class="t1"></i>Toss-up, 0 to 1</span><span><i class="fg"></i><span id="kfg">Field goal</span></span><span class="d4"><i class="punt"></i>Punt</span></div><p class="mut sm">Tap or slide across a strip to try a different value.</p>
  <div class="strip d4"><h3 id="s-ytg"></h3><div class="cells" id="c-ytg"></div><div class="ax"><span>4th & 1</span><span>4th & 15</span></div></div>
  <div class="strip"><h3 id="s-sd"></h3><div class="cells" id="c-sd"></div><div class="ax"><span>Down 16</span><span>Tied</span><span>Up 16</span></div></div>
@@ -39,9 +52,12 @@
  <div class="strip d4"><h3>How far to go for it from every spot</h3><p id="fr" aria-live="polite"></p>
   <div class="key" style="margin:10px 0"><span><i class="go"></i>Clear go, 2 points or more</span><span><i class="t2"></i>Toss-up, 1 to 2</span><span><i class="t1"></i>Toss-up, 0 to 1</span><span><i class="fg"></i><span>Field goal</span></span><span><i class="punt"></i>Punt</span></div><div id="fv"><div id="fy"><span>4th & 10</span><span>4th & 5</span><span>4th & 1</span></div><div id="fw"><div id="fc"></div><div id="fl1"></div></div><div id="fx"></div></div>
   <p class="mut sm" style="margin-top:8px">Each column is a spot on the field, moving toward their end zone. Green is a clear go, blue is a toss-up, gold and gray mean kick. The numbers are the longest 4th down in each. The white box is your spot and the ball is your down and distance. Coaches rarely go for it in the blue. Tap or slide to move the ball.</p></div>
+</div></details>
+</div>
+ </div>
  </div>
  <div id="tc" hidden></div>
- <div class="strip" id="cxw" hidden><h3>How the game had gone</h3><div class="cx" id="cx"></div></div>
+ <div class="strip" id="cxw" hidden><h3 class="dup">How the game had gone</h3><div class="cx" id="cx"></div></div>
 </section>
 
 <section id="overtime" hidden><div class="seg sub"><a href="/fourth-down">4th down and 2-point</a><a href="/overtime" aria-current=page>Overtime</a><a href="/end-of-half">End of half</a><a href="/penalties">Penalties</a></div><h2>Overtime</h2><p class="mut">Both teams are guaranteed the ball now, so overtime is its own game. Pick the situation.</p>

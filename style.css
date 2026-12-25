@@ -148,3 +148,7 @@ main>section{scroll-margin-top:300px}
 #penalties a,.lp a{color:inherit;font-weight:600}
 #lwel{margin-top:14px}#lwel button{flex:1 1 200px;min-height:50px}#penalties .more .ul{margin-top:12px}#penalties .more .two{margin-top:14px}
 @media(max-width:760px){.pp{gap:14px}#penalties .pq{padding:16px}#pc-t button{flex:1 1 100%}}
+/* a call: rows that open with a tap */
+.fold{margin-top:0;border-top:1px solid var(--line)}.fold:last-of-type{border-bottom:1px solid var(--line)}.fold>summary{padding:10px 0}.fold small{display:block;font-weight:400;font-size:14px;margin-top:2px;color:var(--mut)}.fold .fb{padding:2px 0 18px}.fold h3.dup,.fold #tc>h3,.fold .strip#cxw>h3{display:none}.fold #tc,.fold #cxw{margin-top:0;padding-top:0;border-top:0}h3.fh{margin-top:28px}p.fh{margin-bottom:10px}#why1{margin-top:14px}#ctl .fold{border-top:0}
+#ctl .fb{display:grid;gap:14px}#ctl{align-content:start}.fold #adv summary::after{font-size:15px;font-weight:600}#why1+.act{margin-top:18px}
+@media(max-width:760px){/* on one real call, the answer comes before the tool menu */#lab.one #mode{display:none}#lab.one #intro{padding:10px 14px;margin-bottom:12px}#lab.one #intro .hw{display:none}#lab.one #field{height:120px}}
