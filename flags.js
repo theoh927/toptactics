@@ -10,14 +10,14 @@ window.FLAGS = (() => {
   const size = e => Math.abs(e) < .01 ? 'Toss-up' : Math.abs(e) < .02 ? 'Close' : '';
   const lab = (e, a, b) => { const k = size(e), n = e > 0 ? a : b; return k ? `${k}, leans ${n.toLowerCase()}` : n };
 
-  /* a real one, with the answer hidden until you pick */
+  /* real ones, with the answer hidden until you pick. Both from Bears against Packers, Christmas Day 2026, priced with that game's spread */
   function real() {
-    const s = { q: 1, t: 211, sd: 6 }, g = game(), r = PENALTY.touchdown(g, s), k = PENALTY.during(g, s, 15).keep;
-    const say = { kick: 'You kicked, and so did Chicago. The numbers lean the other way, but not by much.', two: 'The numbers agree with you, by a little. Chicago kicked.', ko: 'That is not allowed anymore. Since the 2024 kickoff change, a flag on a touchdown has to be used on the try.' };
-    seg('pn-q', [['kick', 'Kick from closer'], ['two', 'Go for 2 from the 1'], ['ko', 'Save it for the kickoff']], () => null, v => {
-      $('pn-q').hidden = true; $('pn-a').hidden = false;
-      $('pn-a').innerHTML = `<p class="big">${lab(r.edge, 'Go for 2', 'Kick')}</p><p>${say[v]}</p>${bar('Go for 2', r.go, 'go')}${bar('Kick', r.kick, 'fg')}<p class="gap">Going for 2 works ${P0(r.c2)} of the time from the 1, and here it only had to work ${P0((r.kick - r.w0) / (r.w2 - r.w0))} to be the better choice. The shorter kick is good ${P0(r.k)} of the time, but a normal one already goes in about 96%. <b>So the penalty hardly helps a kicker and helps a 2-point try a lot.</b></p><p class="gap"><b>If the old rule still stood,</b> the best choice was to kick the normal extra point and take the 15 yards on the kickoff: ${P1(k)}. ${v === 'ko' ? 'Good instinct, wrong year.' : ''}</p><p class="mut sm gap">Priced as two even teams. Chicago led 6-0 with 3:31 left in the 1st quarter.</p>`;
-    });
+    const g = game({ spread: 3.5, total: 47.5, home: 1, recv2h: true }), P = [
+      () => { const s = { q: 3, t: 418, sd: -3, dn: 4, ytg: 5, yl: 8 }, r = PENALTY.fieldgoal(g, s, 4, 0, 0, { dn: 4, ytg: 1, yl: 4 });
+        return ['pn-q', 'pn-a', [['take', 'Take the points off'], ['keep', 'Keep the 3 and tie it']], v => `<p class="big">${lab(r.edge, 'Take them off', 'Keep the 3')}</p><p>${v === 'take' ? 'Same call Chicago made, and the numbers agree' : 'Chicago took them off, and the numbers agree with the Bears'}, by ${pts(r.edge)} points.</p>${bar('Take them off', r.take, 'go')}${bar('Keep the 3', r.keep, 'fg')}<p class="gap"><b>What happened:</b> Kyle Monangai got the 1st down. Four plays later, on 4th & goal from the 1, D'Andre Swift scored. Instead of a 10-10 tie, the Bears led 14-10.</p><p class="mut sm gap">One play does not prove it. Before this, teams that took 3 off and still faced 4th down did it 13 times since 2015: 6 touchdowns, 2 field goals and 5 times nothing.</p>`] },
+      () => { const s = { q: 1, t: 211, sd: 6 }, r = PENALTY.touchdown(g, s), k = PENALTY.during(g, s, 15).keep, say = { kick: 'You kicked, and so did Chicago. The numbers lean the other way, but not by much.', two: 'The numbers agree with you, by a little. Chicago kicked.', ko: 'That is not allowed anymore. Since the 2024 kickoff change, a flag on a touchdown has to be used on the try.' };
+        return ['pn-q2', 'pn-a2', [['kick', 'Kick from closer'], ['two', 'Go for 2 from the 1'], ['ko', 'Save it for the kickoff']], v => `<p class="big">${lab(r.edge, 'Go for 2', 'Kick')}</p><p>${say[v]}</p>${bar('Go for 2', r.go, 'go')}${bar('Kick', r.kick, 'fg')}<p class="gap">Going for 2 works ${P0(r.c2)} of the time from the 1, and here it only had to work ${P0((r.kick - r.w0) / (r.w2 - r.w0))} to be the better choice. The shorter kick is good ${P0(r.k)} of the time, but a normal one already goes in about 96%. <b>So the penalty hardly helps a kicker and helps a 2-point try a lot.</b></p><p class="gap"><b>If the old rule still stood,</b> the best choice was to kick the normal extra point and take the 15 yards on the kickoff: ${P1(k)}. ${v === 'ko' ? 'Good instinct, wrong year.' : ''}</p>`] }];
+    for (const f of P) { const [q, a, o, say] = f(); seg(q, o, () => null, v => { $(q).hidden = true; $(a).hidden = false; $(a).innerHTML = say(v) }) }
   }
 
   /* accept or decline */
