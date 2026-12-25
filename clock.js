@@ -30,7 +30,8 @@
     // the last play ended in bounds with t seconds left and the clock is running
     function choices(t, yl, dn, ytg, n) {
       const r = { hurry: snap(Math.max(0, Math.round(t - T.hurry(t))), yl, dn, ytg, n, 1) }; if (dn < 4) r.spike = snap(Math.max(0, t - T.spike - 1), yl, dn + 1, ytg, n, 0);
-      if (t >= T.rush) r.kick = Math.max(kick(4, yl, n), kick(t - T.rush, yl, n)); // the kicking team can run on with the clock moving
+      // the kicking team can run on with the clock moving: rarely under 13 seconds, nearly always with 20
+      if (t > 12) { const w = Math.min(1, (t - 12) / 8), k = Math.max(kick(Math.min(4, t), yl, n), kick(Math.max(1, t - T.rush), yl, n)); r.kick = k < 0 ? -1 : w * k + (1 - w) * o.end.over(n) }
       if (n > 0) { r.timeout = snap(t, yl, dn, ytg, n - 1, 0); if (t > 5) r.last = kickLast(yl, n - 1) } return r;
     }
     const kickLast = (yl, n) => kick(4, yl, n);

@@ -9,7 +9,7 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -39,6 +39,7 @@ jobs:
           node scripts/ours.js
           node scripts/accuracy.js
           python scripts/timeouts.py && node scripts/timeouts.js || echo 'no timeouts today'
+          python scripts/clock.py && node scripts/clock.js || echo 'no clock review today'
           python scripts/team_pages.py
           python scripts/penalties.py && node scripts/penalties.js || echo 'no penalties today'
           node scripts/pages.js
@@ -46,5 +47,5 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add weeks coaches.json season.json context.json plays.bin spots.json otgames.json league.json kickers.json teams.json defense.json qbs.json accuracy.json hourly.json ours.json penalties.json timeouts.json teampages.json views.json app.js team.js sitemap.xml '*.html' teams learn
+          git add weeks coaches.json season.json context.json plays.bin spots.json otgames.json league.json kickers.json teams.json defense.json qbs.json accuracy.json hourly.json ours.json penalties.json timeouts.json clock.json teampages.json views.json app.js team.js sitemap.xml '*.html' teams learn
           git diff --cached --quiet || (git commit -m "Refresh season data" && git pull --rebase && git push)

@@ -200,7 +200,7 @@ window.MORE = (() => {
   const done = {}, INIT = { overtime: initOT, clock: initClock, penalties: () => window.FLAGS.init(T), timeouts: () => window.BURNS.init(T), worst: initWorst, averages: initAvg, learn: async () => { example(); await initTwo() } };
   return {
     treeOf, init(t) { T = t; $ = t.$; NW = t.NW },
-    show(v) { if (INIT[v] && !done[v] && T) { done[v] = 1; Promise.resolve().then(INIT[v]).catch(e => { done[v] = 0; const m = $({ penalties: 'pn-h', timeouts: 'ts-h', worst: 'w-n', averages: 'a-h', learn: 'g-w' }[v] || 'load'); if (m) m.textContent = 'This did not load. Refresh to try again.'; console.error(e) }) } },
+    show(v) { if (INIT[v] && !done[v] && T) { done[v] = 1; Promise.resolve().then(INIT[v]).catch(e => { done[v] = 0; const m = $({ penalties: 'pn-h', timeouts: 'ck-n', worst: 'w-n', averages: 'a-h', learn: 'g-w' }[v] || 'load'); if (m) m.textContent = 'This did not load. Refresh to try again.'; console.error(e) }) } },
     _: { third, otEval, set OB(x) { OB = x } }
   };
 })();
