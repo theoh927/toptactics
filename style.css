@@ -146,3 +146,5 @@ main>section{scroll-margin-top:300px}
 .pp{align-items:start}.pp .pq{margin-top:0}
 .lp{padding:4px 4px 16px;border-bottom:1px solid var(--line)}
 #penalties a,.lp a{color:inherit;font-weight:600}
+#lwel{margin-top:14px}#lwel button{flex:1 1 200px;min-height:50px}#penalties .more .ul{margin-top:12px}#penalties .more .two{margin-top:14px}
+@media(max-width:760px){.pp{gap:14px}#penalties .pq{padding:16px}#pc-t button{flex:1 1 100%}}
