@@ -23,11 +23,14 @@ window.FLAGS = (() => {
   /* accept or decline */
   const F = { hold: ['off', 'Holding or pass interference (10)', 10, 0], five: ['off', 'Illegal shift or formation (5)', 5, 0], offs: ['def', 'Offside (5)', 5, 0], dh: ['def', 'Holding (5 and a 1st down)', 5, 1] };
   const s = { f: 'hold', dn: 3, ytg: 10, yl: 60, gain: 6, sd: 0, q: 2, t: 600 }; let sets = [];
+  const LAST = { off: 'hold', def: 'offs' }, NM = { hold: 'called for holding', five: 'called for an illegal shift', offs: 'offside', dh: 'called for holding' };
   const foul = () => ({ by: F[s.f][0], yds: F[s.f][2], first: F[s.f][3] });
   function choice() {
     s.ytg = Math.min(s.ytg, s.yl); $('pn-g').max = Math.min(30, s.yl - 1); s.gain = Math.min(s.gain, s.yl - 1); sets.forEach(f => f());
     const G = game(), off = foul().by === 'off', r = PENALTY.flag(G, s, s.gain, foul()), w = x => off ? 1 - x : x, e = r.best === 'accept' ? r.edge : -Math.abs(r.edge), who = off ? 'The defense' : 'The offense';
-    $('pn-out').innerHTML = `<p class="mut">${who} picks. The numbers say</p><p class="big">${lab(e, 'Accept', 'Decline')}</p><p>${e > 0 ? 'Accepting' : 'Declining'} is better by ${pts(e)} points of win probability.</p>${bar('Accept', w(r.A), 'go')}${bar('Decline', w(r.B), 'fg')}` +
+    const g = s.gain, did = g < 0 ? `loses ${-g}` : g === 0 ? 'gains nothing' : `gains ${g}`;
+    $('pn-ex').innerHTML = `<b>The example:</b> ${T.esc(dd({ dn: s.dn, ytg: s.ytg, yl: s.yl }))}. The play ${did}, but the ${off ? 'offense' : 'defense'} is ${NM[s.f]}. <b>${who} chooses.</b> Change anything below.`;
+    $('pn-out').innerHTML = `<p class="mut">${who} chooses. The numbers say</p><p class="big">${lab(e, 'Accept', 'Decline')}</p><p>${e > 0 ? 'Accepting' : 'Declining'} is better by ${pts(e)} points of win probability.</p>${bar('Accept', w(r.A), 'go')}${bar('Decline', w(r.B), 'fg')}` +
       `<table class="tb"><tbody><tr><th scope="row">Accept</th><td>${T.cap(dd(r.acc))}</td></tr><tr><th scope="row">Decline</th><td>${T.cap(dd(r.dec))}</td></tr></tbody></table><p class="gap">${why(r, off)}</p>${late() ? '<p class="gap"><b>Rough this late.</b> Clock rules after a penalty matter here, and this does not count them.</p>' : ''}`;
     const lo = Math.max(-10, s.yl - 99), hi = Math.min(20, s.yl - 1), V = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i), R = V.map(v => PENALTY.flag(G, s, v, foul()));
     $('pn-c').replaceChildren(...V.map((v, i) => { const x = R[i], a = x.best === 'accept', b = document.createElement('button'); b.type = 'button'; b.className = (a ? 'go' : 'fg') + (Math.abs(x.edge) < .01 ? ' toss' : '') + (v === s.gain ? ' now' : ''); b.title = b.ariaLabel = `${v < 0 ? 'Loss of ' + -v : 'Gain of ' + v}: ${a ? 'accept' : 'decline'} by ${pts(x.edge)}`; b.onclick = () => { s.gain = v; choice() }; return b }));
@@ -53,10 +56,12 @@ window.FLAGS = (() => {
   /* this season */
   let open = false;
   function season() {
-    const p = L.filter(r => r.k === 'p'), t = L.filter(r => r.k === 't'), bad = p.filter(r => r.cost >= .02), some = p.filter(r => r.cost >= .01).sort((a, b) => b.cost - a.cost), two = t.filter(r => r.ch === 'two').length;
-    $('pn-h').innerHTML = `<b>Teams almost never get this wrong.</b> Of ${p.length} accept or decline choices we could grade this season, ${bad.length} cost 2 points or more. When it goes wrong, it is usually the same mistake: declining a flag to bring up the next down, and giving away field position to do it.`;
+    const p = L.filter(r => r.k === 'p'), t = L.filter(r => r.k === 't'), two = t.filter(r => r.ch === 'two').length, D = p.filter(r => r.by === 'off'), O = p.filter(r => r.by === 'def'), n = (a, x) => a.filter(r => r.cost >= x).length, srt = a => [...a].sort((x, y) => y.cost - x.cost);
+    $('pn-h').innerHTML = `<b>Teams almost never get this wrong.</b> Of ${p.length} accept or decline choices we could grade this season, ${n(p, .02)} cost 2 points or more.`;
+    const line = a => `${a.length} choices. ${n(a, .02) || 'None'} cost 2 points or more, ${n(a, .01) || 'none'} cost 1 or more.`;
+    $('pn-hd').textContent = line(D) + (n(D, .01) ? ' The usual mistake is declining to bring up the next down and giving away field position.' : ''); $('pn-ho').textContent = line(O) + (n(O, .01) ? '' : ' These were the costliest, and all of them are close calls.');
     const row = r => { const acc = r.ch === 'accept', did = acc ? 'Accepted' : 'Declined'; return `<li><b>${T.esc(r.me)} ${did.toLowerCase()}</b> <b class="bad">−${pts(r.cost)}</b><br>${T.esc(r.foul)} on ${T.esc(r.by === 'off' ? r.tm : r.op)}, ${dd(r)}. Week ${r.w}, ${T.esc(r.g)}, ${T.mmss(r.t)} left in Q${r.q}, ${r.by === 'off' ? T.sc(-r.sd) : T.sc(r.sd)}.<br><span class="mut">${did === 'Declined' ? 'They took' : 'They gave up'} ${dd(r.dec)}. ${did === 'Declined' ? 'Accepting made it' : 'They took'} ${dd(r.acc)}.</span></li>` };
-    $('pn-l').innerHTML = some.map(row).join('');
+    $('pn-l').innerHTML = srt(D).filter(r => r.cost >= .01).map(row).join(''); $('pn-lo').innerHTML = (n(O, .01) ? srt(O).filter(r => r.cost >= .01) : srt(O).filter(r => r.cost >= .001).slice(0, 5)).map(row).join('');
     $('pt-l').innerHTML = `<b>This season:</b> a personal foul on a touchdown set this up ${t.length} times. Teams kicked ${t.length - two} times and went for 2 ${[, 'once', 'twice'][two] || two + ' times'}. Going for 2 was better in ${t.filter(r => r.best === 'two').length} of the ${t.length}, mostly by under 1 point.`;
     $('pt-ls').innerHTML = [...t].reverse().map(r => `<li><b>${T.esc(r.me)} ${r.ch === 'two' ? 'went for 2' : 'kicked'}</b>, ${r.ok ? 'good' : 'no good'}. Week ${r.w}, ${T.esc(r.g)}, ${T.sc(r.sd)} after the touchdown, Q${r.q}. <span class="mut">${r.best === 'two' ? 'Going for 2' : 'Kicking'} was better by ${pts(r.edge)}.</span></li>`).join('');
   }
@@ -65,7 +70,8 @@ window.FLAGS = (() => {
     const slide = (id, st, key, fn, f) => { const e = $(id), o = $(id + '-o'), set = () => { e.value = st[key]; o.textContent = f(st[key]) }; e.oninput = () => { st[key] = +e.value; set(); fn() }; set(); return set };
     real();
     const c = () => choice(), Q = [1, 2, 3, 4].map(x => [x, x]), gain = v => v < 0 ? 'Loss of ' + -v : v === 0 ? 'No gain' : v;
-    $('pn-f').innerHTML = [['off', 'On the offense'], ['def', 'On the defense']].map(([k, n]) => `<optgroup label="${n}">${Object.entries(F).filter(([, v]) => v[0] === k).map(([i, v]) => `<option value="${i}">${v[1]}</option>`).join('')}</optgroup>`).join(''); $('pn-f').value = s.f; $('pn-f').onchange = e => { s.f = e.target.value; c() };
+    const fouls = () => { const by = F[s.f][0]; $('pn-f').innerHTML = Object.entries(F).filter(([, v]) => v[0] === by).map(([i, v]) => `<option value="${i}">${v[1]}</option>`).join(''); $('pn-f').value = s.f };
+    seg('pn-w', [['off', 'Defense chooses'], ['def', 'Offense chooses']], () => F[s.f][0], v => { if (v === F[s.f][0]) return; LAST[F[s.f][0]] = s.f; s.f = LAST[v]; fouls(); c() }); fouls(); $('pn-f').onchange = e => { s.f = e.target.value; c() };
     seg('pn-d', [[1, '1st'], [2, '2nd'], [3, '3rd']], () => s.dn, v => { s.dn = v; c() }); seg('pn-qt', Q, () => s.q, v => { s.q = v; c() });
     sets = [slide('pn-y', s, 'ytg', c, v => v), slide('pn-yl', s, 'yl', c, v => T.cap(T.spot(v))), slide('pn-g', s, 'gain', c, gain), slide('pn-s', s, 'sd', c, v => T.cap(T.sc(v))), slide('pn-t', s, 't', c, T.mmss)]; choice();
     const h = () => touch(); seg('pt-m', [['td', 'On the touchdown'], ['k15', 'Personal foul on a good kick'], ['k5', 'Offside on a good kick']], () => d.m, v => { d.m = v; h() }); seg('pt-q', Q, () => d.q, v => { d.q = v; h() });

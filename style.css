@@ -142,3 +142,4 @@ main>section{scroll-margin-top:300px}
 .pq{background:var(--soft);padding:20px;border-radius:6px;margin-top:20px}.pq p{margin-top:8px}.pl{list-style:none;padding:0;margin:8px 0 0}.pl li{padding:12px 0;border-bottom:1px solid var(--line)}.ctl .fs{grid-template-columns:minmax(0,1fr)}.fs select{margin-top:6px;width:100%}
 #penalties .big{font-size:40px;margin:2px 0 4px}#pn-a .big{margin-top:14px}
 @media(max-width:760px){#penalties .big{font-size:34px}.sub a{flex:1 1 40%}#pt-m button,#pn-q button{flex:1 1 100%}}
+#penalties .who{margin:14px 0 10px}.who button{flex:1 1 150px;min-height:50px;font-size:17px}.ex{background:var(--soft);padding:14px 16px;border-radius:6px}
