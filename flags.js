@@ -103,5 +103,16 @@ window.FLAGS = (() => {
     ksets = [slide('pf-d', k, 'ytg', pf, v => v), slide('pf-y', k, 'yl', pf, v => T.cap(T.spot(v))), slide('pf-s', k, 'sd', pf, v => T.cap(T.sc(v))), slide('pf-t', k, 't', pf, T.mmss)]; points();
     L = await get('penalties.json'); season();
   }
-  return { init };
+  // one penalty choice on the Live page. Tap it for both options
+  const FL = { p: r => `${r.ch === 'accept' ? 'accepted' : 'declined'} ${/^[AEIOU]/.test(r.foul) ? 'an' : 'a'} ${r.foul.toLowerCase().replace(/^(offensive|defensive) /, '')} penalty`.replace(/ an? (offside|holding|pass interference|ineligible|illegal|tripping|too many)/, ' $1').replace(/^(\w+) (.*?) penalty$/, '$1 the $2 penalty'), f: r => r.ch === 'take' ? 'took 3 points off the board' : 'kept the 3 with a flag on the kick', x: r => r.ch === 'take' ? 'took the extra point off to go for 2' : 'kept the extra point with a flag on it', t: r => r.ch === 'two' ? 'went for 2 after a flag on the touchdown' : 'kicked after a flag on the touchdown' };
+  function live(r, T, open, toggle) {
+    const b = document.createElement('button'), d = document.createElement('div'), box = document.createElement('div'), sd = r.k === 'p' && r.by === 'off' ? -r.sd : r.sd, N = { p: ['Accept', 'Decline'], f: ['Take them off', 'Keep the 3'], x: ['Go for 2', 'Keep the point'], t: ['Go for 2', 'Kick'] }[r.k], up = x => x.replace(/^\w/, c => c.toUpperCase());
+    const tag = r.late ? 'Late, not graded' : r.cost >= .02 ? 'Wrong, −' + pts(r.cost) : r.edge < .02 ? 'Toss-up' : 'Right'; b.type = 'button'; b.className = 'call'; b.ariaExpanded = open; b.dataset.p = r.id;
+    b.innerHTML = `<b>${T.esc(r.me)}: ${T.esc(FL[r.k](r))}</b><span class="r ${r.late || (r.cost < .02 && r.edge < .02) ? '' : r.cost >= .02 ? 'bad' : 'good'}">${tag}</span><span class="mut">${T.esc(r.g)}. ${T.esc(T.cap(T.sc(sd)))}, ${T.mmss(r.t)} left in Q${r.q}</span><span class="r mut">Penalty</span>`;
+    const sp = (x, tm) => T.esc(dd(x).replace(/own (\d+)/, `${r.tm} $1`).replace(/opp\. (\d+)/, `${r.op} $1`)), sit = r.k === 'p' ? `${sp(r)}. The play ${r.gain < 0 ? 'lost ' + -r.gain : r.gain ? 'gained ' + r.gain : 'gained nothing'}.` : r.k === 'f' ? `${sp(r)}. The ${r.yl + 18}-yard field goal was good.` : r.k === 'x' ? 'The extra point was good.' : 'The touchdown counted.';
+    const opt = r.k === 'p' ? `Accepting meant ${sp(r.acc)}. Declining meant ${r.dec ? sp(r.dec) : 'the touchdown stands'}.` : r.k === 'f' ? `Taking them off meant ${sp(r.acc)}. Keeping them meant ${T.sc(r.sd + 3)}.` : r.k === 'x' ? 'Taking the point off meant going for 2 from the 1.' : 'They could kick from about the 7 or go for 2 from the 1.';
+    d.className = 'lp'; d.hidden = !open; d.innerHTML = `<p>${sit} ${T.esc(r.foul)} on ${T.esc(r.k === 'p' && r.by === 'off' ? r.tm : r.op)}. ${opt}</p>` + (r.late ? '<p class="gap">This late, clock rules after a penalty decide too much for us to grade it yet.</p>' : `${bar(N[0], r.A, 'go')}${bar(N[1], r.B, 'fg')}<p class="gap">${up((r.best === 'accept' || r.best === 'take' || r.best === 'two' ? N[0] : N[1]).toLowerCase())} was better by ${pts(r.edge)} points.</p>`) + '<p class="gap"><a href="/penalties">Try your own on the penalties page</a></p>';
+    b.onclick = () => { d.hidden = !d.hidden; b.ariaExpanded = !d.hidden; toggle(r.id, !d.hidden) }; box.append(b, d); return box;
+  }
+  return { init, live };
 })();

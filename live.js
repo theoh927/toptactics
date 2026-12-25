@@ -7,6 +7,11 @@
   const NOTPLAY = /timeout|two-minute|end (period|of)|coin toss/i;
   // ESPN's yardsToEndzone is flipped on many home-team punts, so read the yard line text ("MIA 38") first
   const toGoal = (x, own) => { const m = String(x?.possessionText || '').match(/^([A-Z]{2,3}) (\d+)$/); return m ? (ab(m[1]) === own ? 100 - m[2] : +m[2]) : /^50$/.test(x?.possessionText || '') ? 50 : x?.yardsToEndzone; };
+  // Flags that give the other team a real choice. Same lists as scripts/penalties.py
+  const FLAG = /penalty on ([A-Z]{2,3})(?:-[^,]*)?, ([^,]+), (declined|offsetting|superseded|\d+ yards?)(, enforced at|, enforced between)?/gi;
+  const TEN = /^(Offensive Holding|Offensive Pass Interference|Illegal Use of Hands|Tripping)$/, FIVE = /^(Illegal Shift|Illegal Motion|Illegal Formation|Ineligible Downfield Pass|Offensive Too Many Men on Field|Offensive Offside)$/;
+  const D5F = /^(Defensive Holding|Illegal Contact)$/, D5 = /^(Defensive Offside|Defensive Too Many Men on Field|Neutral Zone Infraction)$/, K5 = /^(Defensive Offside|Illegal Formation|Running Into the Kicker|Defensive Too Many Men on Field|Neutral Zone Infraction)$/, K5F = /^(Defensive Holding|Illegal Use of Hands)$/;
+  const PF = /^(Leverage|Leaping|Roughing the Kicker|Unnecessary Roughness|Unsportsmanlike Conduct|Disqualification|Taunting|Face Mask|Low Block|Roughing the Passer|Horse Collar Tackle|Lowering the Head to Initiate Contact)$/, DUR = /^(Leverage|Leaping|Roughing the Kicker)$/;
   const isKO = p => /kickoff/i.test(p.type?.text || '');
 
   // ESPN sometimes sends AccuWeather's icon number in place of words
@@ -24,7 +29,7 @@
     if (g.drives?.current && !drives.some(d => d.id === g.drives.current.id)) drives.push(g.drives.current);
     const plays = drives.flatMap((d, di) => (d.plays || []).map(p => ({ ...p, di }))).filter(p => !seen.has(p.id) && seen.add(p.id));
     const first = plays.find(p => p.start?.team?.id && !isKO(p) && p.start.down > 0)?.start.team.id;
-    const to = { [home]: 3, [away]: 3 }, st = { [home]: stat(), [away]: stat() }, out = [];
+    const to = { [home]: 3, [away]: 3 }, st = { [home]: stat(), [away]: stat() }, out = [], pens = [];
     let half = 1, hs = 0, as = 0, prev = null, prevClock = 900;
     const margin = t => t === home ? hs - as : as - hs;
     const row = (t, q, clock) => ({ q, t: clock, sd: margin(t), pt: to[t], dt: to[other(t)], spread: t === home ? spHome : -spHome, total, home: t === home ? 1 : 0, out: outdoors, recv: first ? t !== first : false,
@@ -55,12 +60,14 @@
         if (c && gs > 15) out.push({ ...row(own, q, t0), k: '4', ytg: Math.min(p.start.distance, yl), yl, ch: c, ok: flag || (c === 'go' ? /TOUCHDOWN/.test(text) && !/INTERCEPT|FUMBLES/.test(text) || (p.end?.team?.id === own && p.end?.down === 1) : c === 'fg' ? /is GOOD/i.test(text) : null), desc: text, wall: p.wallclock, id: `${g.header.id}-${prev ? prev.id : 0}-4` });
         if (c === 'punt' && gs > 15) { const r = out.at(-1); if (p.scoringPlay || /TOUCHDOWN/.test(text) && !/NULLIFIED|REVERSED/i.test(text)) { const h = (p.homeScore ?? hs) - hs, a = (p.awayScore ?? as) - as, me = own === home ? h : a, them = own === home ? a : h; if (them >= 6) r.px = [100, 0]; else if (me >= 6) r.px = [0, 1]; } else pend = { r, own }; }
       }
+      if (play && own && T[own] && q <= 4) choice(p, text, own, q, clock);
       if (play) tally(p, text, type, own);
       if (cht) to[cht] = ch ? Math.min(to[cht], Math.max(0, 3 - ch[1])) : Math.max(0, to[cht] - 1);
-      const nh = p.homeScore ?? hs, na = p.awayScore ?? as;
+      // a kick wiped out by a flag: ESPN still shows the points on that play, so keep the old score
+      const wiped = /NULLIFIED/.test(text) && /No Play/i.test(text), nh = wiped ? hs : p.homeScore ?? hs, na = wiped ? as : p.awayScore ?? as;
       const scorer = nh - hs >= 6 ? home : na - as >= 6 ? away : null;
       if (scorer && q <= 4) {
-        const pat = p.pointAfterAttempt, kick = /extra point is/i.test(text), two = !kick && /two-point/i.test(text);
+        const pat = p.pointAfterAttempt, kick = /extra point is/i.test(text) && !/TWO-POINT CONVERSION ATTEMPT/i.test(text.split(/extra point is/i).at(-1)), two = !kick && /two-point/i.test(text);
         if (scorer === home) hs += 6; else as += 6;
         const left = q === 4 && clock <= 0;
         if (!left) { const r = { ...row(scorer, q, Math.max(clock, 1)), k: '2', ytg: 2, yl: 2, desc: text, wall: p.wallclock, id: `${g.header.id}-${p.id}-2` };
@@ -73,7 +80,36 @@
     const s = ev?.status || comp.status || {}, on = s.type?.state === 'in', e = prev?.end;
     if (on && e?.down === 4 && e.team?.id && T[e.team.id] && (s.period || prev.period.number) <= 4)
       out.push({ ...row(e.team.id, s.period || prev.period.number, Math.max(1, secs(s.displayClock) || prevClock)), k: '4', ytg: Math.min(e.distance, toGoal(e, T[e.team.id].ab)), yl: toGoal(e, T[e.team.id].ab), ch: null, desc: '', id: `${g.header.id}-${prev.id}-4` });
-    return out.filter(c => c.yl > 0 && c.yl < 99 && c.ytg > 0);
+    const calls = out.filter(c => c.yl > 0 && c.yl < 99 && c.ytg > 0); calls.pens = pens; return calls;
+
+    // a flag where the other team had a real choice. Two flags on a play, scores, turnovers and holding on runs are left out
+    function choice(p, text, own, q, clock) {
+      const flags = t => [...t.matchAll(FLAG)].map(m => ({ id: idOf(m[1].toUpperCase()), foul: m[2].trim(), what: m[3].toLowerCase(), at: /at$/i.test(m[4] || '') })), n = t => (t.match(/penalty on/gi) || []).length;
+      const add = (o, sd) => { const h = { ...row(own, q, Math.max(clock, 1)), wall: p.wallclock, desc: text, id: `${g.header.id}-${p.id}-p${o.k}`, ...o }; if (sd != null) h.sd = sd; h.late = (q === 2 && clock <= 120) || (q === 4 && clock <= 300); pens.push(h); };
+      const end = p.end, at = end?.down > 0 && end.team?.id === own ? { dn: end.down, ytg: Math.max(1, end.distance), yl: toGoal(end, T[own].ab) } : null;
+      const yl = toGoal(p.start, T[own].ab), snap = { dn: p.start.down, ytg: Math.min(p.start.distance, yl), yl };
+      const i = text.search(/\S+ extra point is|TWO-POINT CONVERSION ATTEMPT/i), td = /TOUCHDOWN/.test(text) && !/NULLIFIED|REVERSED/.test(i < 0 ? text : text.slice(0, i));
+      if (td) {
+        const scored = p.homeScore - hs >= 6 ? home : p.awayScore - as >= 6 ? away : null; if (!scored || i < 0) return;
+        const me = { tm: T[scored].ab, op: T[other(scored)].ab, ...(scored === own ? {} : row(scored, q, Math.max(clock, 1))) }, sd = margin(scored) + 6, a = flags(text.slice(0, i)), b = text.slice(i), x = flags(b), kick = /extra point is GOOD/i.test(b), two = /TWO-POINT CONVERSION ATTEMPT/i.test(b), ok = two ? /ATTEMPT SUCCEEDS/i.test(b) : kick;
+        if (a.some(f => f.id === other(scored) && PF.test(f.foul) && f.what !== 'declined' && !f.what.startsWith('off'))) add({ ...me, k: 't', foul: a.find(f => f.id === other(scored)).foul, yds: 15, ch: two && !/extra point is/i.test(b) ? 'two' : 'kick', ok }, sd);
+        if (kick && x.length === 1 && n(b) === 1 && x[0].id === other(scored) && !/^(off|sup)/.test(x[0].what)) { const f = x[0].foul, y = K5.test(f) || K5F.test(f) ? 5 : PF.test(f) ? 15 : 0, took = x[0].at && two; if (y && (took || y === 5 || DUR.test(f))) add({ ...me, k: 'x', foul: f, yds: y, ch: took ? 'take' : 'keep', ok: took ? ok : undefined }, sd); }
+        return;
+      }
+      const F = flags(text); if (F.length !== 1 || n(text) !== 1 || /^(off|sup)/.test(F[0].what)) return; const f = F[0], off = f.id === own, dec = f.what === 'declined';
+      if (/field goal is GOOD/i.test(text)) {
+        if (off || !f.id) return; const five = K5.test(f.foul), hold = K5F.test(f.foul), big = PF.test(f.foul); if (!five && !hold && !big) return;
+        const took = f.at; if (took ? !at : big && !DUR.test(f.foul)) return;
+        return add({ ...snap, k: 'f', foul: f.foul, yds: big ? 15 : 5, first: hold || big ? 1 : 0, ko: big ? 1 : 0, ch: took ? 'take' : 'keep', at: took ? at : undefined });
+      }
+      if (!(snap.dn >= 1 && snap.dn <= 3) || !f.id || (snap.dn === 1 && yl <= 20)) return;
+      const yds = off ? TEN.test(f.foul) ? 10 : FIVE.test(f.foul) ? 5 : 0 : D5F.test(f.foul) || D5.test(f.foul) ? 5 : 0, before = text.split(/penalty on/i)[0]; if (!yds) return;
+      if (off && /^(Offensive Holding|Tripping|Illegal Use of Hands)$/.test(f.foul) && !/pass|sacked|scramble/.test(before)) return;
+      if (/INTERCEPT|FUMBLE|MUFF|TOUCHDOWN|SAFETY|REVERSED|NULLIFIED/.test(before)) return;
+      const m = before.match(/for (-?\d+) yards?/), gain = /incomplete/.test(before) ? 0 : m ? +m[1] : /for no gain/.test(before) ? 0 : null; if (gain === null) return;
+      if (!dec && (!at || (off && at.dn !== snap.dn))) return;
+      add({ ...snap, k: 'p', gain, by: off ? 'off' : 'def', foul: f.foul, yds, first: !off && D5F.test(f.foul) ? 1 : 0, ch: dec ? 'decline' : 'accept', at: dec ? undefined : at });
+    }
 
     function stat() { return { qb: [], db: [0, 0, 0], n: 0, y: 0, a3: 0, c3: 0, pass: {}, rush: {}, rec: {} }; }
     function tally(p, text, type, own) {
@@ -117,10 +153,10 @@
     const sb = await get('scoreboard'), games = [];
     await Promise.all(sb.events.map(async ev => {
       const c = ev.competitions[0], s = ev.status.type.state, h = c.competitors.find(x => x.homeAway === 'home'), a = c.competitors.find(x => x.homeAway === 'away');
-      const G = { id: ev.id, name: `${ab(a.team.abbreviation)} at ${ab(h.team.abbreviation)}`, state: s, score: s === 'pre' ? '' : `${a.score}-${h.score}`, detail: s === 'pre' ? '' : ev.status.type.shortDetail, date: ev.date, week: sb.season?.type === 3 ? { 1: 19, 2: 20, 3: 21, 5: 22 }[sb.week?.number] : sb.week?.number, calls: [] };
+      const G = { id: ev.id, name: `${ab(a.team.abbreviation)} at ${ab(h.team.abbreviation)}`, state: s, score: s === 'pre' ? '' : `${a.score}-${h.score}`, detail: s === 'pre' ? '' : ev.status.type.shortDetail, date: ev.date, week: sb.season?.type === 3 ? { 1: 19, 2: 20, 3: 21, 5: 22 }[sb.week?.number] : sb.week?.number, calls: [], pens: [] };
       games.push(G); if (s === 'pre') return;
-      if (cache[ev.id]?.final) { G.calls = cache[ev.id].calls; G.wx = cache[ev.id].wx; return; }
-      try { const sm = await get('summary?event=' + ev.id), w = sm.gameInfo?.weather || {}, W = ev.weather || {}; G.wx = c.venue?.indoor ? ['dome', null, null, ''] : ['outdoors', w.temperature ?? W.temperature ?? null, null, sky(W.displayValue || W.conditionId || w.conditionId), w.gust ?? null]; G.calls = parse(sm, ev); if (!c.venue?.indoor && !c.neutralSite) { const o = await air(G, ab(h.team.abbreviation)), now = s === 'in' ? Date.now() : Date.parse(ev.date); if (o.length) { for (const x of G.calls) x.wx = near(o, Date.parse(x.wall) || now, G.wx); G.wx = near(o, s === 'in' ? Date.now() : Math.max(...o.map(z => z.t)), G.wx); } } cache[ev.id] = { final: s === 'post' && (G.wx[0] === 'dome' || G.wx[1] != null || !AIR[ab(h.team.abbreviation)] || c.neutralSite), calls: G.calls, wx: G.wx }; } catch (e) { G.calls = cache[ev.id]?.calls || []; G.err = String(e.message || e); }
+      if (cache[ev.id]?.final) { G.calls = cache[ev.id].calls; G.pens = cache[ev.id].pens; G.wx = cache[ev.id].wx; return; }
+      try { const sm = await get('summary?event=' + ev.id), w = sm.gameInfo?.weather || {}, W = ev.weather || {}; G.wx = c.venue?.indoor ? ['dome', null, null, ''] : ['outdoors', w.temperature ?? W.temperature ?? null, null, sky(W.displayValue || W.conditionId || w.conditionId), w.gust ?? null]; G.calls = parse(sm, ev); G.pens = G.calls.pens; if (!c.venue?.indoor && !c.neutralSite) { const o = await air(G, ab(h.team.abbreviation)), now = s === 'in' ? Date.now() : Date.parse(ev.date); if (o.length) { for (const x of G.calls) x.wx = near(o, Date.parse(x.wall) || now, G.wx); G.wx = near(o, s === 'in' ? Date.now() : Math.max(...o.map(z => z.t)), G.wx); } } cache[ev.id] = { final: s === 'post' && (G.wx[0] === 'dome' || G.wx[1] != null || !AIR[ab(h.team.abbreviation)] || c.neutralSite), calls: G.calls, pens: G.pens, wx: G.wx }; } catch (e) { G.calls = cache[ev.id]?.calls || []; G.pens = cache[ev.id]?.pens || []; G.err = String(e.message || e); }
     }));
     games.sort((x, y) => x.date.localeCompare(y.date)); return games;
   }

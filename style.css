@@ -144,3 +144,5 @@ main>section{scroll-margin-top:300px}
 @media(max-width:760px){#penalties .big{font-size:34px}.sub a{flex:1 1 40%}#pt-m button,#pn-q button,#pn-q2 button{flex:1 1 100%}}
 #penalties .who{margin:14px 0 10px}.who button{flex:1 1 150px;min-height:50px;font-size:17px}.ex{background:var(--soft);padding:14px 16px;border-radius:6px}
 .pp{align-items:start}.pp .pq{margin-top:0}
+.lp{padding:4px 4px 16px;border-bottom:1px solid var(--line)}
+#penalties a,.lp a{color:inherit;font-weight:600}

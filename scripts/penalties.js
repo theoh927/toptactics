@@ -1,12 +1,7 @@
 // Grades what scripts/penalties.py found. Writes penalties.json. The team that was fouled makes the choice
 globalThis.window=globalThis;require('../model.js');require('../engine.js');const fs=require('fs'),P=require('../penalty.js');P.data=JSON.parse(fs.readFileSync('downs.json'));
 const NOW=JSON.parse(fs.readFileSync('data/penalties.json')),R=[...NOW,...JSON.parse(fs.readFileSync('scripts/penalty_history.json'))],r4=x=>+x.toFixed(4);
-for(const r of R){const G=ENGINE.game({spread:r.spread,total:r.total,home:r.home,outdoors:r.out,recv2h:r.recv,pt:r.pt,dt:r.dt});
-  if(r.k==='p'){const v=P.flag(G,r,r.gain,{by:r.by,yds:r.yds,first:r.first},r.at);r.acc=v.acc;r.dec=v.dec;r.A=r4(r.by==='off'?1-v.A:v.A);r.B=r4(r.by==='off'?1-v.B:v.B);r.me=r.by==='off'?r.op:r.tm;r.c=r.by==='off'?r.cd:r.cp;r.best=v.best;r.edge=r4(Math.abs(v.A-v.B))}
-  else if(r.k==='f'){const v=P.fieldgoal(G,r,r.yds,r.first,r.ko,r.at);r.acc=v.acc;r.A=r4(v.take);r.B=r4(v.keep);r.me=r.tm;r.c=r.cp;r.best=v.best;r.edge=r4(Math.abs(v.edge))}
-  else if(r.k==='x'){const v=P.during(G,r,r.yds);r.A=r4(v.go);r.B=r4(v.keep);r.me=r.tm;r.c=r.cp;r.best=v.best==='two'?'take':'keep';r.edge=r4(Math.abs(v.edge))}
-  else{const v=P.touchdown(G,r);r.A=r4(v.go);r.B=r4(v.kick);r.me=r.tm;r.c=r.cp;r.best=v.best;r.edge=r4(Math.abs(v.edge))}
-  r.cost=r.ch===r.best?0:r.edge;delete r.cp;delete r.cd;delete r.at}
+for(const r of R){P.grade(r);r.c=r.k==='p'&&r.by==='off'?r.cd:r.cp;delete r.cp;delete r.cd;delete r.at}
 // past field goals only need a few fields
 const keep=r=>r.se===NOW[0]?.se?r:Object.fromEntries(['se','id','w','g','tm','op','me','q','t','sd','k','foul','dn','ytg','yl','ch','acc','A','B','best','edge','cost','res'].filter(k=>r[k]!==undefined).map(k=>[k,r[k]]));
 fs.writeFileSync('penalties.json','[\n'+R.map(r=>JSON.stringify(keep(r))).join(',\n')+'\n]');
