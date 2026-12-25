@@ -38,7 +38,7 @@
       pts: hs + as, bk: cold(t), qn: st[t].qb.at(-1), tm: T[t].ab, op: T[other(t)].ab, g: `${T[away].ab} at ${T[home].ab}`, gid: g.header.id, po: st[t].db.slice(), pd: st[other(t)].db.slice(), cx: [ctx(t), ctx(other(t))] });
     // a backup who came in during the game: the last two dropbacks were his, and he did not start
     const cold = t => { const q = st[t].qb, n = q.length; return n > 2 && q[n - 1] === q[n - 2] && q[n - 1] !== q[0] ? [q[n - 1], q[0]] : undefined };
-    const done = [];
+    const done = [], P = [];
     function ctx(t) { const s = st[t], best = o => Object.entries(o).sort((a, b) => b[1].y - a[1].y)[0]; const pl = [];
       const q = Object.entries(s.pass).sort((a, b) => b[1].a - a[1].a)[0]; if (q) pl.push(`${q[0]} ${q[1].c}/${q[1].a}, ${q[1].y} yds, ${q[1].td} TD, ${q[1].i} INT`);
       const r = best(s.rush); if (r) pl.push(`${r[0]} ${r[1].n} rush, ${r[1].y} yds`); const w = best(s.rec); if (w) pl.push(`${w[0]} ${w[1].n} rec, ${w[1].y} yds`);
@@ -54,6 +54,17 @@
       // a lost challenge costs a timeout, and ESPN often doesn't list that timeout on its own
       const lost = /challenged.*?\bUpheld\b/i.test(text), ch = text.match(/challenged.*?\(Timeout #(\d)/), cht = (ch || lost) && ids.find(i => [T[i].name, T[i].loc].some(n => n && text.includes(n + ' challenged')));
       const own = p.start?.team?.id, clock = secs(p.clock?.displayValue), play = !NOTPLAY.test(type);
+      // the same list of plays scripts/clock.py makes, for the clock review
+      if (q <= 4 && !/end (period|of)|coin toss|official timeout|two-minute/i.test(type + ' ' + text)) {
+        const w = p.wallclock ? Date.parse(p.wallclock) / 1000 : null, base = { q, t: clock, w, e: null, hs, as, wall: p.wallclock, drive: p.di, to: { [T[home].ab]: to[home], [T[away].ab]: to[away] } };
+        if (tm && !/challenged/i.test(text)) { if (idOf(tm[2])) { const by = idOf(tm[2]), b4 = { ...base.to }; b4[T[by].ab] = Math.max(b4[T[by].ab], 4 - tm[1]); P.push({ ...base, id: p.id, to: b4, k: 'timeout', by: T[by].ab, n: +tm[1], lost: 0, inj: /injur/i.test(text) ? 1 : 0 }); } }
+        else if (own && T[own]) {
+          const yl = toGoal(p.start, T[own].ab), k = /kneel/i.test(text) ? 'kneel' : /spiked/i.test(text) ? 'spike' : /punt/i.test(type) || /\bpunts\b/.test(text) ? 'punt' : /field goal/i.test(type + text) ? 'fg' : isKO(p) || !(p.start.down > 0) ? 'other' : / pass |sacked|scrambles/i.test(text) ? 'pass' : RUNPASS.test(text) ? 'run' : 'other';
+          const ok = !/penalty|TOUCHDOWN|INTERCEPT|FUMBLES|SAFETY|REVERSED|challenged|no play/i.test(text), m = text.match(/for (-?\d+) yards?/);
+          P.push({ ...base, id: p.id, k, tm: T[own].ab, dn: p.start.down, ytg: Math.min(p.start.distance, yl), yl, gain: m ? +m[1] : 0, ok: ok ? 1 : 0, live: ok && (k === 'run' || k === 'pass') && !/incomplete|pushed ob|ran ob/i.test(text) ? 1 : 0 });
+          if (cht) P.push({ ...base, id: p.id + 'c', k: 'timeout', by: T[cht].ab, n: 4 - to[cht], lost: 1, inj: 0 });
+        }
+      }
       // a penalty on the defense gave them the first down on a real run or pass
       const flag = /no play/i.test(text) && / pass |sacked|scrambles|up the middle|(left|right) (end|tackle|guard)/i.test(text) && !/punt|field goal|neutral zone|encroachment/i.test(text) && p.end?.down === 1 && p.end?.team?.id === own;
       if (play && own && T[own] && q <= 4 && p.start.down === 4 && (!/no play/i.test(text) || flag) && !/kneel|spiked/i.test(text)) {
@@ -82,7 +93,7 @@
     const s = ev?.status || comp.status || {}, on = s.type?.state === 'in', e = prev?.end;
     if (on && e?.down === 4 && e.team?.id && T[e.team.id] && (s.period || prev.period.number) <= 4)
       out.push({ ...row(e.team.id, s.period || prev.period.number, Math.max(1, secs(s.displayClock) || prevClock)), k: '4', ytg: Math.min(e.distance, toGoal(e, T[e.team.id].ab)), yl: toGoal(e, T[e.team.id].ab), ch: null, desc: '', id: `${g.header.id}-${prev.id}-4` });
-    const calls = out.filter(c => c.yl > 0 && c.yl < 99 && c.ytg > 0); calls.pens = pens; calls.tos = { left: { [T[home].ab]: to[home], [T[away].ab]: to[away] }, q: s.period || prev?.period?.number || 1, log }; return calls;
+    const calls = out.filter(c => c.yl > 0 && c.yl < 99 && c.ytg > 0); calls.pens = pens; calls.tos = { left: { [T[home].ab]: to[home], [T[away].ab]: to[away] }, q: s.period || prev?.period?.number || 1, log }; calls.film = { id: g.header.id, w: 0, g: `${T[away].ab} at ${T[home].ab}`, home: T[home].ab, away: T[away].ab, spread: spHome, total, out: outdoors ? 1 : 0, recvHome: first ? (first !== home ? 1 : 0) : 0, P }; return calls;
 
     // a flag where the other team had a real choice. Two flags on a play, scores, turnovers and holding on runs are left out
     function choice(p, text, own, q, clock) {
@@ -157,8 +168,8 @@
       const c = ev.competitions[0], s = ev.status.type.state, h = c.competitors.find(x => x.homeAway === 'home'), a = c.competitors.find(x => x.homeAway === 'away');
       const G = { id: ev.id, name: `${ab(a.team.abbreviation)} at ${ab(h.team.abbreviation)}`, state: s, score: s === 'pre' ? '' : `${a.score}-${h.score}`, detail: s === 'pre' ? '' : ev.status.type.shortDetail, date: ev.date, week: sb.season?.type === 3 ? { 1: 19, 2: 20, 3: 21, 5: 22 }[sb.week?.number] : sb.week?.number, calls: [], pens: [] };
       games.push(G); if (s === 'pre') return;
-      if (cache[ev.id]?.final) { G.calls = cache[ev.id].calls; G.pens = cache[ev.id].pens; G.tos = cache[ev.id].tos; G.wx = cache[ev.id].wx; return; }
-      try { const sm = await get('summary?event=' + ev.id), w = sm.gameInfo?.weather || {}, W = ev.weather || {}; G.wx = c.venue?.indoor ? ['dome', null, null, ''] : ['outdoors', w.temperature ?? W.temperature ?? null, null, sky(W.displayValue || W.conditionId || w.conditionId), w.gust ?? null]; G.calls = parse(sm, ev); G.pens = G.calls.pens; G.tos = G.calls.tos; if (!c.venue?.indoor && !c.neutralSite) { const o = await air(G, ab(h.team.abbreviation)), now = s === 'in' ? Date.now() : Date.parse(ev.date); if (o.length) { for (const x of G.calls) x.wx = near(o, Date.parse(x.wall) || now, G.wx); G.wx = near(o, s === 'in' ? Date.now() : Math.max(...o.map(z => z.t)), G.wx); } } cache[ev.id] = { final: s === 'post' && (G.wx[0] === 'dome' || G.wx[1] != null || !AIR[ab(h.team.abbreviation)] || c.neutralSite), calls: G.calls, pens: G.pens, tos: G.tos, wx: G.wx }; } catch (e) { G.calls = cache[ev.id]?.calls || []; G.pens = cache[ev.id]?.pens || []; G.tos = cache[ev.id]?.tos; G.err = String(e.message || e); }
+      if (cache[ev.id]?.final) { G.calls = cache[ev.id].calls; G.pens = cache[ev.id].pens; G.tos = cache[ev.id].tos; G.film = cache[ev.id].film; G.wx = cache[ev.id].wx; return; }
+      try { const sm = await get('summary?event=' + ev.id), w = sm.gameInfo?.weather || {}, W = ev.weather || {}; G.wx = c.venue?.indoor ? ['dome', null, null, ''] : ['outdoors', w.temperature ?? W.temperature ?? null, null, sky(W.displayValue || W.conditionId || w.conditionId), w.gust ?? null]; G.calls = parse(sm, ev); G.pens = G.calls.pens; G.tos = G.calls.tos; G.film = G.calls.film; if (!c.venue?.indoor && !c.neutralSite) { const o = await air(G, ab(h.team.abbreviation)), now = s === 'in' ? Date.now() : Date.parse(ev.date); if (o.length) { for (const x of G.calls) x.wx = near(o, Date.parse(x.wall) || now, G.wx); G.wx = near(o, s === 'in' ? Date.now() : Math.max(...o.map(z => z.t)), G.wx); } } cache[ev.id] = { final: s === 'post' && (G.wx[0] === 'dome' || G.wx[1] != null || !AIR[ab(h.team.abbreviation)] || c.neutralSite), calls: G.calls, pens: G.pens, tos: G.tos, film: G.film, wx: G.wx }; } catch (e) { G.calls = cache[ev.id]?.calls || []; G.pens = cache[ev.id]?.pens || []; G.tos = cache[ev.id]?.tos; G.err = String(e.message || e); }
     }));
     games.sort((x, y) => x.date.localeCompare(y.date)); return games;
   }
