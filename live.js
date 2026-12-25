@@ -89,6 +89,26 @@
 
   const get = async u => { const r = await fetch(API + u, { cache: 'no-store' }); if (!r.ok) throw new Error('ESPN ' + r.status); return r.json(); };
   const cache = {};
+  // ESPN often leaves the weather out, so read the airport near each stadium from the National Weather Service. Second choice if the first is silent
+  const AIR = { ATL: 'ATL', BAL: 'BWI', BUF: 'BUF', CAR: 'CLT', CHI: 'MDW ORD', CIN: 'LUK CVG', CLE: 'BKL CLE', DAL: 'GKY DFW', DEN: 'BKF DEN', GB: 'GRB', HOU: 'HOU', IND: 'IND', JAX: 'CRG JAX', KC: 'MKC MCI', LAR: 'HHR LAX', LAC: 'HHR LAX', MIA: 'OPF MIA', NE: 'OWD BOS', NYG: 'TEB EWR', NYJ: 'TEB EWR', PHI: 'PHL', PIT: 'PIT', SEA: 'BFI SEA', SF: 'SJC', TB: 'TPA', TEN: 'BNA', WAS: 'ADW DCA' };
+  const num = (v, f) => v?.value == null ? null : f(v.value), mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  async function air(G, tm) {
+    const c = cache[G.id + 'wx']; if (c && (c.done || Date.now() - c.at < 3e5)) return c.o;
+    const k = Date.parse(G.date), iso = t => new Date(t).toISOString().slice(0, 19) + 'Z', end = k + 5 * 36e5; let o = c?.o || [];
+    for (const s of (AIR[tm] || '').split(' ').filter(Boolean)) try {
+      const r = await fetch(`https://api.weather.gov/stations/K${s}/observations?start=${iso(k - 36e5)}&end=${iso(end)}`); if (!r.ok) continue;
+      const x = (await r.json()).features.map(({ properties: p }) => { const w = `${p.textDescription || ''} ${(p.presentWeather || []).map(z => z.weather).join(' ')}`.toLowerCase(), m = ' ' + (p.rawMessage || '').split(' RMK')[0] + ' ';
+        return { t: Date.parse(p.timestamp), f: num(p.temperature, v => v * 1.8 + 32), w: num(p.windSpeed, v => v / 1.609), g: num(p.windGust, v => v / 1.609), fall: /snow|sleet|ice pel/.test(w) || / [-+]?(SH|BL)?(SN|PL)\w* /.test(m) ? 2 : /rain|drizzle|thunder/.test(w) || / [-+]?(TS|SH|FZ)?(RA|DZ)\w* /.test(m) ? 1 : 0, d: p.textDescription }; });
+      if (x.filter(z => z.w != null).length > 1 || (x.length && !o.length)) { o = x; if (x.some(z => z.w != null)) break }
+    } catch {}
+    cache[G.id + 'wx'] = { o, at: Date.now(), done: o.length > 0 && Date.now() > end }; return o;
+  }
+  // the hour before the snap: latest temperature, average wind, highest gust, and whether anything was falling
+  function near(o, t, base) {
+    const x = o.filter(z => z.t <= t + 6e5 && z.t > t - 39e5); if (!x.length) return base;
+    x.sort((a, b) => b.t - a.t); const R = v => v == null ? null : Math.round(v), g = x.map(z => z.g).filter(v => v != null), fall = Math.max(...x.map(z => z.fall));
+    return ['outdoors', R(x.find(z => z.f != null)?.f) ?? base[1], R(mean(x.map(z => z.w).filter(v => v != null))), fall ? ['', 'Rain', 'Snow'][fall] : (base[3] && !/rain|shower|storm|snow|flurr|sleet/i.test(base[3]) ? base[3] : x.find(z => z.d)?.d || ''), g.length ? R(Math.max(...g)) : base[4]];
+  }
   // one pass over today's games. Finished games are read once.
   async function poll() {
     const sb = await get('scoreboard'), games = [];
@@ -97,9 +117,9 @@
       const G = { id: ev.id, name: `${ab(a.team.abbreviation)} at ${ab(h.team.abbreviation)}`, state: s, score: s === 'pre' ? '' : `${a.score}-${h.score}`, detail: s === 'pre' ? '' : ev.status.type.shortDetail, date: ev.date, week: sb.season?.type === 3 ? { 1: 19, 2: 20, 3: 21, 5: 22 }[sb.week?.number] : sb.week?.number, calls: [] };
       games.push(G); if (s === 'pre') return;
       if (cache[ev.id]?.final) { G.calls = cache[ev.id].calls; G.wx = cache[ev.id].wx; return; }
-      try { const sm = await get('summary?event=' + ev.id), w = sm.gameInfo?.weather || {}, W = ev.weather || {}; G.wx = c.venue?.indoor ? ['dome', null, null, ''] : ['outdoors', w.temperature ?? W.temperature ?? null, null, sky(W.displayValue || W.conditionId || w.conditionId), w.gust ?? null]; G.calls = parse(sm, ev); cache[ev.id] = { final: s === 'post', calls: G.calls, wx: G.wx }; } catch (e) { G.calls = cache[ev.id]?.calls || []; G.err = String(e.message || e); }
+      try { const sm = await get('summary?event=' + ev.id), w = sm.gameInfo?.weather || {}, W = ev.weather || {}; G.wx = c.venue?.indoor ? ['dome', null, null, ''] : ['outdoors', w.temperature ?? W.temperature ?? null, null, sky(W.displayValue || W.conditionId || w.conditionId), w.gust ?? null]; G.calls = parse(sm, ev); if (!c.venue?.indoor && !c.neutralSite) { const o = await air(G, ab(h.team.abbreviation)), now = s === 'in' ? Date.now() : Date.parse(ev.date); if (o.length) { for (const x of G.calls) x.wx = near(o, Date.parse(x.wall) || now, G.wx); G.wx = near(o, s === 'in' ? Date.now() : Math.max(...o.map(z => z.t)), G.wx); } } cache[ev.id] = { final: s === 'post', calls: G.calls, wx: G.wx }; } catch (e) { G.calls = cache[ev.id]?.calls || []; G.err = String(e.message || e); }
     }));
     games.sort((x, y) => x.date.localeCompare(y.date)); return games;
   }
-  root.LIVE = { parse, poll };
+  root.LIVE = { parse, poll, near };
 })(typeof window === 'undefined' ? globalThis : window);
