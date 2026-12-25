@@ -1,13 +1,16 @@
 # Finds every real accept or decline choice, and every flag on a touchdown, this season. Writes data/penalties.json for scripts/penalties.js
-import pandas as pd,json,re
-d=pd.read_csv('data/pbp.csv.gz',low_memory=False);d=d[d.season_type.isin(['REG','POST'])].reset_index(drop=True)
+import pandas as pd,json,re,sys
+# to rebuild scripts/penalty_history.json: python scripts/penalties.py history <season files>
+HIST=len(sys.argv)>2 and sys.argv[1]=='history'
+d=pd.concat([pd.read_parquet(f) for f in sys.argv[2:]]) if HIST else pd.read_csv('data/pbp.csv.gz',low_memory=False)
+d=d[d.season_type.isin(['REG','POST'])].reset_index(drop=True)
 L=dict(LA='LAR');N=lambda t:L.get(t,t)
 TEN=['Offensive Holding','Offensive Pass Interference','Illegal Use of Hands','Tripping'];FIVE=['Illegal Shift','Illegal Motion','Illegal Formation','Ineligible Downfield Pass','Offensive Too Many Men on Field','Offensive Offside']
 DEF={'Defensive Holding':(5,1),'Illegal Contact':(5,1),'Defensive Offside':(5,0),'Defensive Too Many Men on Field':(5,0),'Neutral Zone Infraction':(5,0)}
 need=['spread_line','total_line','posteam_timeouts_remaining','defteam_timeouts_remaining','score_differential']
 def base(r):
     h=r.posteam==r.home_team
-    return dict(id=f'{r.game_id}_{int(r.play_id)}',w=int(r.week),g=f'{N(r.away_team)} at {N(r.home_team)}',tm=N(r.posteam),op=N(r.defteam),q=int(r.qtr),t=int(r.quarter_seconds_remaining),sd=int(r.score_differential),pt=int(r.posteam_timeouts_remaining),dt=int(r.defteam_timeouts_remaining),spread=float(r.spread_line if h else -r.spread_line),total=float(r.total_line),home=int(h),out=bool(r.roof=='outdoors'),recv=bool((r.home_opening_kickoff==0) if h else (r.home_opening_kickoff==1)),fin=[int(r.home_score),int(r.away_score)] if h else [int(r.away_score),int(r.home_score)],cp=(r.home_coach if h else r.away_coach),cd=(r.away_coach if h else r.home_coach),desc=re.sub(r'^\(\d*:?\d+\)\s*','',str(r.desc)))
+    return dict(se=int(r.season),id=f'{r.game_id}_{int(r.play_id)}',w=int(r.week),g=f'{N(r.away_team)} at {N(r.home_team)}',tm=N(r.posteam),op=N(r.defteam),q=int(r.qtr),t=int(r.quarter_seconds_remaining),sd=int(r.score_differential),pt=int(r.posteam_timeouts_remaining),dt=int(r.defteam_timeouts_remaining),spread=float(r.spread_line if h else -r.spread_line),total=float(r.total_line),home=int(h),out=bool(r.roof=='outdoors'),recv=bool((r.home_opening_kickoff==0) if h else (r.home_opening_kickoff==1)),fin=[int(r.home_score),int(r.away_score)] if h else [int(r.away_score),int(r.home_score)],cp=(r.home_coach if h else r.away_coach),cd=(r.away_coach if h else r.home_coach),desc=re.sub(r'^\(\d*:?\d+\)\s*','',str(r.desc)))
 def gained(s):
     # what the play did before the flag, from the play description
     s=re.split(r'penalty on',s,flags=re.I)[0]
@@ -50,4 +53,35 @@ for i,r in d[((d.extra_point_attempt==1)|(d.two_point_attempt==1))&(d.play_type!
     f=re.findall(r'PENALTY on '+re.escape(str(r.defteam))+r'[^,]*, ('+BIG+')',' '.join(p.desc.dropna().astype(str)))
     if not f: continue
     b=base(r);b.update(k='t',ch='two' if two else 'kick',yds=15,foul=f[-1],ok=bool(r.two_point_conv_result=='success') if two else r.extra_point_result=='good');out.append(b)
-json.dump(out,open('data/penalties.json','w'));print(len(out),skip)
+# points already on the board: a made field goal or extra point with a flag on the defense. Keep them, or take them off?
+P5='Defensive Offside|Illegal Formation|Running Into the Kicker|Defensive Too Many Men on Field|Neutral Zone Infraction'.split('|');P5F=['Defensive Holding','Illegal Use of Hands']
+P15='Leverage|Leaping|Roughing the Kicker|Unnecessary Roughness|Unsportsmanlike Conduct|Disqualification|Taunting|Face Mask|Low Block'.split('|');DURING=['Leverage','Leaping','Roughing the Kicker']
+for i,r in d[d.desc.str.contains('(?:field goal|extra point) is GOOD',na=False)&d.desc.str.contains('penalty on',case=False,na=False)&(d.qtr<=4)].dropna(subset=need).iterrows():
+    s=str(r.desc);fl=re.findall(r'penalty on ([A-Z]{2,3})(?:-[^,]*)?, ([^,]+), (declined|offsetting|superseded|\d+ yards?)(, enforced at|, enforced between)?',s,flags=re.I)
+    if len(fl)!=1 or len(re.findall('penalty on',s,flags=re.I))!=1: no('kick, more than one flag');continue
+    team,foul,what,how=fl[0];team={'JAC':'JAX','LAR':'LA'}.get(team,team);fg='field goal is GOOD' in s
+    if team!=r.defteam or what[0] in 'osOS' : continue
+    y,first,ko=(5,0,0) if foul in P5 else (5,1,0) if foul in P5F else (15,1,1) if foul in P15 else (0,0,0)
+    if not y: no('kick, other foul');continue
+    took='at' in how
+    if not took and ko and foul not in DURING: no('kick, foul may have come after the play');continue
+    if (r.qtr==2 and r.quarter_seconds_remaining<=120) or (r.qtr==4 and r.quarter_seconds_remaining<=300): no('kick, clock');continue
+    b=base(r);b.update(k='f' if fg else 'x',foul=foul,yds=y,first=first,ko=ko,ch='take' if took else 'keep')
+    if fg:
+        b.update(dn=int(r.down),ytg=int(r.ydstogo),yl=int(r.yardline_100))
+        if took:
+            n=d.loc[i+1:i+4];n=n[n.down.notna()&(n.game_id==r.game_id)]
+            if not len(n) or n.iloc[0].posteam!=r.posteam: no('kick, next play unclear');continue
+            n=n.iloc[0];b['at']=dict(dn=int(n.down),ytg=int(n.ydstogo),yl=int(n.yardline_100));b['res']=str(r.fixed_drive_result)
+    else:
+        # the score on a wiped-out try can come through without the touchdown's points settled, so read it from the row itself
+        if took:
+            n=d.loc[i+1:i+3];n=n[(n.game_id==r.game_id)&((n.two_point_attempt==1)|(n.extra_point_attempt==1))]
+            if not len(n): no('try, next play unclear');continue
+            n=n.iloc[0]
+            if n.two_point_attempt!=1: b['ch']='keep'  # kicked again
+            else: b['ok']=bool(n.two_point_conv_result=='success')
+    out.append(b)
+if HIST: json.dump([b for b in out if b['k']=='f'],open('scripts/penalty_history.json','w'),separators=(',',':'))
+else: json.dump(out,open('data/penalties.json','w'))
+print(len(out),skip)
