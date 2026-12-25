@@ -3,6 +3,7 @@
   const API = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/';
   const AB = { WSH: 'WAS', JAC: 'JAX', LA: 'LAR', HST: 'HOU', BLT: 'BAL', CLV: 'CLE', ARZ: 'ARI' }, ab = t => AB[t] || t;
   const secs = c => { const [m, s] = String(c || '0:00').split(':').map(Number); return (m || 0) * 60 + (s || 0); };
+  const RUNPASS = / pass |sacked|scrambles|(up the middle|(left|right) (end|tackle|guard)).* for /i;
   const NOTPLAY = /timeout|two-minute|end (period|of)|coin toss/i;
   // ESPN's yardsToEndzone is flipped on many home-team punts, so read the yard line text ("MIA 38") first
   const toGoal = (x, own) => { const m = String(x?.possessionText || '').match(/^([A-Z]{2,3}) (\d+)$/); return m ? (ab(m[1]) === own ? 100 - m[2] : +m[2]) : /^50$/.test(x?.possessionText || '') ? 50 : x?.yardsToEndzone; };
@@ -76,13 +77,15 @@
 
     function stat() { return { qb: [], db: [0, 0, 0], n: 0, y: 0, a3: 0, c3: 0, pass: {}, rush: {}, rec: {} }; }
     function tally(p, text, type, own) {
-      if (!own || !st[own] || !(p.start.down > 0) || /no play/i.test(text) || /punt|field goal|kickoff|penalty/i.test(type)) return;
-      const s = st[own], y = p.statYardage || 0, td = /TOUCHDOWN/.test(text) && !/return/i.test(type), t0 = text.split(/TWO-POINT/)[0];
+      if (!own || !st[own] || !(p.start.down > 0) || /no play/i.test(text) || /punt|field goal|kickoff/i.test(type) || /\b(punts|kicks)\b/.test(text) || (/penalty/i.test(type) && !RUNPASS.test(text.split(/PENALTY on/i)[0]))) return;
+      // ESPN folds penalty yards into the play, so on flagged plays read the gain from the words before the flag
+      const before = text.split(/PENALTY on/i)[0], gain = before !== text && before.match(/for (-?\d+) yards?|for (no gain)/), y = gain ? +(gain[1] || 0) : before !== text && /incomplete/i.test(before) ? 0 : p.statYardage || 0;
+      const s = st[own], td = /TOUCHDOWN/.test(text) && !/return/i.test(type), t0 = text.split(/TWO-POINT/)[0];
       const N = "([A-Z][A-Za-z]{0,2}\\.\\s?[A-Z][\\w'\\-]*(?: (?:Jr|Sr|II|III|IV)\\.?)?)";
       s.n++; s.y += y; if (p.start.down === 3) { s.a3++; if (td || (p.end?.down === 1 && p.end?.team?.id === own)) s.c3++; }
       const qb = t0.match(new RegExp(N + ' (?:pass |sacked|scrambles)')); if (qb) { s.qb.push(qb[1]); if (!/spiked/i.test(t0)) { const it = /INTERCEPTED/.test(t0) || /interception/i.test(type), g = it ? 0 : y; s.db[0]++; s.db[1] += g; s.db[2] += g + (it ? -45 : td && !/FUMBLES/.test(t0) ? 20 : 0); } }
       const ps = t0.match(new RegExp(N + ' pass ')); if (ps && !/sacked/.test(t0)) { const o = s.pass[ps[1]] ||= { c: 0, a: 0, y: 0, td: 0, i: 0 }; o.a++; if (/interception/i.test(type) || /INTERCEPTED/.test(t0)) o.i++; else if (!/incomplet/i.test(type + t0)) { o.c++; o.y += y; if (td) o.td++; const r = t0.match(new RegExp(' to ' + N)); if (r) { const w = s.rec[r[1]] ||= { n: 0, y: 0 }; w.n++; w.y += y; } } }
-      else if (/rush/i.test(type)) { const r = t0.match(new RegExp(N + ' (?:up|left|right|scrambles|rushes|kneels|FUMBLES)')); if (r) { const w = s.rush[r[1]] ||= { n: 0, y: 0 }; w.n++; w.y += y; } }
+      else if (/rush/i.test(type) || (/penalty/i.test(type) && !/sacked/.test(t0))) { const r = t0.match(new RegExp(N + ' (?:up|left|right|scrambles|rushes|kneels|FUMBLES)')); if (r) { const w = s.rush[r[1]] ||= { n: 0, y: 0 }; w.n++; w.y += y; } }
     }
     function short(d) { const r = (d.displayResult || d.result || '').toLowerCase(); return /missed|blocked field/.test(r) ? 'Missed FG' : /field goal|^fg/.test(r) ? 'FG' : /downs/.test(r) ? 'Downs' : /punt/.test(r) ? 'Punt' : /interception|fumble/.test(r) ? (/touchdown/.test(r) ? 'Def. TD' : 'Turnover') : /touchdown|^td/.test(r) ? 'TD' : /half|game/.test(r) ? 'Half' : /safety/.test(r) ? 'Safety' : d.displayResult || 'Drive'; }
   }
