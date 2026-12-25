@@ -15,9 +15,10 @@ for r in f.itertuples():
     elif pn=='FIELD_GOAL': ch='fg'
     elif r.aborted_play==1 and 'Punt formation' in desc: ch='punt'
     elif (r.rush==1 or r.dropback==1) and r.play_type not in('no_play','qb_kneel','qb_spike'): ch='go'
+    elif (r.rush==1 or r.dropback==1) and r.play_type=='no_play' and r.first_down_penalty==1 and r.penalty_team!=r.posteam: ch='go' # a penalty on the defense gave them the first down
     else: skip+=1; continue
     b=base(r); ok=None
-    if ch=='go': ok=bool(r.fourth_down_converted==1 or r.touchdown==1 and r.td_team==r.posteam)
+    if ch=='go': ok=bool(r.first_down_penalty==1 or r.fourth_down_converted==1 or r.touchdown==1 and r.td_team==r.posteam)
     if ch=='fg': ok=r.field_goal_result=='made'
     b.update(k='4',ytg=int(r.ydstogo),yl=int(r.yardline_100),ch=ch,ok=ok); rows.append((r,b))
 p=d[(d.qtr<=4)&((d.two_point_attempt==1)|(d.extra_point_attempt==1))].dropna(subset=need)

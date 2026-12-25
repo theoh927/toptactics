@@ -46,10 +46,12 @@
       // a lost challenge costs a timeout, and ESPN often doesn't list that timeout on its own
       const lost = /challenged.*?\bUpheld\b/i.test(text), ch = text.match(/challenged.*?\(Timeout #(\d)/), cht = (ch || lost) && ids.find(i => [T[i].name, T[i].loc].some(n => n && text.includes(n + ' challenged')));
       const own = p.start?.team?.id, clock = secs(p.clock?.displayValue), play = !NOTPLAY.test(type);
-      if (play && own && T[own] && q <= 4 && p.start.down === 4 && !/no play/i.test(text) && !/kneel|spiked/i.test(text)) {
-        const c = /field goal/i.test(type) || /field goal is/i.test(text) ? 'fg' : /punt/i.test(type) || /\bpunts\b|punt is BLOCKED/i.test(text) ? 'punt' : type === 'Penalty' ? null : 'go';
+      // a penalty on the defense gave them the first down on a real run or pass
+      const flag = /no play/i.test(text) && / pass |sacked|scrambles|up the middle|(left|right) (end|tackle|guard)/i.test(text) && !/punt|field goal|neutral zone|encroachment/i.test(text) && p.end?.down === 1 && p.end?.team?.id === own;
+      if (play && own && T[own] && q <= 4 && p.start.down === 4 && (!/no play/i.test(text) || flag) && !/kneel|spiked/i.test(text)) {
+        const c = flag ? 'go' : /field goal/i.test(type) || /field goal is/i.test(text) ? 'fg' : /punt/i.test(type) || /\bpunts\b|punt is BLOCKED/i.test(text) ? 'punt' : type === 'Penalty' ? null : 'go';
         const yl = toGoal(p.start, T[own].ab), t0 = Math.min(900, clock + (c === 'fg' ? 4 : /TOUCHDOWN/.test(text) ? 5 : 0)), h = q % 2 ? t0 + 900 : t0, gs = q <= 2 ? h + 1800 : h;
-        if (c && gs > 15) out.push({ ...row(own, q, t0), k: '4', ytg: Math.min(p.start.distance, yl), yl, ch: c, ok: c === 'go' ? /TOUCHDOWN/.test(text) && !/INTERCEPT|FUMBLES/.test(text) || (p.end?.team?.id === own && p.end?.down === 1) : c === 'fg' ? /is GOOD/i.test(text) : null, desc: text, wall: p.wallclock, id: `${g.header.id}-${prev ? prev.id : 0}-4` });
+        if (c && gs > 15) out.push({ ...row(own, q, t0), k: '4', ytg: Math.min(p.start.distance, yl), yl, ch: c, ok: flag || (c === 'go' ? /TOUCHDOWN/.test(text) && !/INTERCEPT|FUMBLES/.test(text) || (p.end?.team?.id === own && p.end?.down === 1) : c === 'fg' ? /is GOOD/i.test(text) : null), desc: text, wall: p.wallclock, id: `${g.header.id}-${prev ? prev.id : 0}-4` });
         if (c === 'punt' && gs > 15) { const r = out.at(-1); if (p.scoringPlay || /TOUCHDOWN/.test(text) && !/NULLIFIED|REVERSED/i.test(text)) { const h = (p.homeScore ?? hs) - hs, a = (p.awayScore ?? as) - as, me = own === home ? h : a, them = own === home ? a : h; if (them >= 6) r.px = [100, 0]; else if (me >= 6) r.px = [0, 1]; } else pend = { r, own }; }
       }
       if (play) tally(p, text, type, own);

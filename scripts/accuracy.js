@@ -1,0 +1,11 @@
+// How close our predictions come to what really happened. Writes accuracy.json, which scripts/pages.js turns into the page.
+// Each entry is [plays, sum of what we said, how many happened]. This season uses our number; finished seasons use the standard model (scripts/acc_history.json).
+globalThis.window = globalThis; const fs = require('fs'), J = f => JSON.parse(fs.readFileSync(f)); require('../model.js'); require('../engine.js');
+const { season, weeks } = J('season.json'), F = weeks.flatMap(w => J(`weeks/${w}.json`)).filter(c => c.k === '4').map(c => ({ ...c, r: ENGINE.game({ a: c.a, spread: c.spread, total: c.total, home: c.home, outdoors: c.out, recv2h: c.recv, pt: c.pt, dt: c.dt }).fourth(c) }));
+const add = (a, p, y) => a.reduce((t, c) => [t[0] + 1, t[1] + p(c), t[2] + y(c)], [0, 0, 0]).map((x, i) => i === 1 ? +x.toFixed(2) : x), G = F.filter(c => c.ch === 'go'), K = F.filter(c => c.ch === 'fg' && c.yl + 18 <= 62), c4 = a => add(a, c => c.r.pc, c => +!!c.ok), ck = a => add(a, c => c.r.fp, c => +!!c.ok), D = (a, lo, hi) => a.filter(c => c.ytg >= lo && c.ytg <= hi);
+// win chance before the choice, against who won. Ties count half
+const W = F.filter(c => c.fin), won = c => c.fin[0] > c.fin[1] ? 1 : c.fin[0] < c.fin[1] ? 0 : .5, win = Array.from({ length: 5 }, (_, b) => add(W.filter(c => Math.min(4, Math.floor(c.wp * 5)) === b), c => c.wp, won));
+const now = { go: c4(G), dist: [[1, 1], [2, 2], [3, 3], [4, 5], [6, 7], [8, 10], [11, 99]].map(d => c4(D(G, ...d))), fg: [[18, 29], [30, 39], [40, 49], [50, 54], [55, 62]].map(([a, b]) => ck(K.filter(c => c.yl + 18 >= a && c.yl + 18 <= b))), kick: ck(K), win };
+const past = J('scripts/acc_history.json'), all = [...past.band, ...past.dist, ...past.zone, past.late, ...past.fg, now.go, ...now.dist, ...now.fg, now.kick], big = all.filter(x => x[0] >= 1000), off = x => (x[2] - x[1]) / x[0] * 100, worst = Math.max(...big.map(x => Math.abs(off(x))));
+fs.writeFileSync('accuracy.json', JSON.stringify({ season, week: weeks.at(-1), now, past, big: big.length, worst: +worst.toFixed(1), flag: big.filter(x => Math.abs(off(x)) > 5).length }));
+console.log('accuracy: this season', now.go, 'kicks', now.kick, '| groups of 1,000 or more', big.length, 'worst miss', worst.toFixed(1));
