@@ -1,14 +1,15 @@
 {
- "live": ["Live NFL 4th down decisions, graded", "Every 4th down and 2-point try in tonight's NFL games, with the call by the numbers and what the coach did."],
- "calls": ["Every NFL 4th down this season, graded", "Make the call first, then see what the numbers and the coach said. Every 4th down and 2-point try of the 2026 season."],
- "lab": ["4th down calculator: go for it, kick or punt?", "Free NFL 4th down calculator. Set the distance, spot, score, clock and timeouts and see the chance of winning for each choice."],
- "you": ["Your 4th down picks", "How your 4th down calls compare with the model and with NFL coaches."],
- "coaches": ["NFL coaches ranked by 4th down decisions", "Which NFL coaches go for it when they should, how big an edge each one needs, and what it cost his team."],
- "worst": ["The worst 4th down calls since 2015", "The costliest NFL 4th down decisions since 2015, ranked by win probability given up when the coach chose."],
- "averages": ["How often NFL teams go for it on 4th down", "NFL 4th down averages: how often teams go for it, how often it works by distance, and how that has changed since 2015."],
- "overtime": ["NFL overtime calculator under the current rules", "Should you take the ball first in overtime? Should you go for it on 4th down? NFL overtime decisions now that both teams get the ball."],
- "clock": ["Clock tools: protect a lead, kneel, or score before halftime", "Run or pass on 3rd down with a late lead, when you can kneel out the clock, and whether to try to score before halftime."],
- "learn": ["Learn NFL 4th down and 2-point decisions", "Plain-English lessons on win probability, 4th downs, 2-point tries, kickers, punts and weather, by how much you already know."],
- "math": ["The math behind our 4th down decisions", "How the 4th down model works step by step, a worked example, how accurate it is, and what it gets wrong."],
- "home": ["Top Tactics: NFL 4th down decisions, explained", "Make the call on real NFL 4th downs and 2-point tries, then see what the numbers and the coach said. Live during games."]
+  "live": ["Live NFL 4th down decisions, graded", "Every 4th down and 2-point try in tonight's NFL games, with the call by the numbers and what the coach did."],
+  "calls": ["Every NFL 4th down this season, graded", "Make the call first, then see what the numbers and the coach said. Every 4th down and 2-point try of the 2026 season."],
+  "lab": ["4th down calculator: go for it, kick or punt?", "Free NFL 4th down calculator. Set the distance, spot, score, clock and timeouts and see the chance of winning for each choice."],
+  "you": ["Your 4th down picks", "How your 4th down calls compare with the model and with NFL coaches."],
+  "coaches": ["NFL coaches ranked by 4th down decisions", "Which NFL coaches go for it when they should, how big an edge each one needs, and what it cost his team."],
+  "worst": ["The worst 4th down calls since 2015", "The costliest NFL 4th down decisions since 2015, ranked by win probability given up when the coach chose."],
+  "averages": ["How often NFL teams go for it on 4th down", "NFL 4th down averages: how often teams go for it, how often it works by distance, and how that has changed since 2015."],
+  "overtime": ["NFL overtime calculator under the current rules", "Should you take the ball first in overtime? Should you go for it on 4th down? NFL overtime decisions now that both teams get the ball."],
+  "clock": ["Clock tools: protect a lead, kneel, or score before halftime", "Run or pass on 3rd down with a late lead, when you can kneel out the clock, and whether to try to score before halftime."],
+  "learn": ["Learn NFL 4th down and 2-point decisions", "Plain-English lessons on win probability, 4th downs, 2-point tries, kickers, punts and weather, by how much you already know."],
+  "math": ["The math behind our 4th down decisions", "How the 4th down model works step by step, a worked example, how accurate it is, and what it gets wrong."],
+  "home": ["Top Tactics: NFL 4th down decisions, explained", "Make the call on real NFL 4th downs and 2-point tries, then see what the numbers and the coach said. Live during games."],
+  "tested": ["What matters on 4th down, and what does not", "Everything we tested for 4th down decisions: backup quarterbacks, red zone defense, wind, rain, star players out, low-scoring games and more, with what we found."]
 }

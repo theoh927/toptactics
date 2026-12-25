@@ -14,7 +14,7 @@ function page(file,url,[title,desc],id,html,index=true){const full=title.include
  const h=`<title>${esc(full)}</title>\n<meta name="description" content="${esc(desc)}">\n<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">${index?`<link rel="canonical" href="${SITE+url}"><meta property="og:url" content="${SITE+url}">`:'<meta name="robots" content="noindex">'}`;
  const wait=['lab','live','calls','you'].includes(id),out=stamp(head.replace('<!--HEAD-->',h)+(wait?lead:lead.replace('<p id="load"','<p id="load" hidden'))+(html||S[id])+'\n'+foot).replace(wait?/^$/:new RegExp(`(<section id="${id}"[^>]*?) hidden`),'$1');
  fs.mkdirSync(require('path').dirname(file),{recursive:true});if(!fs.existsSync(file)||fs.readFileSync(file,'utf8')!==out)fs.writeFileSync(file,out);if(index)urls.push(url)}
-const F={live:'live',calls:'calls',lab:'fourth-down',worst:'worst-calls',averages:'averages',overtime:'overtime',clock:'end-of-half',math:'math'};
+const F={live:'live',calls:'calls',lab:'fourth-down',worst:'worst-calls',averages:'averages',overtime:'overtime',clock:'end-of-half',math:'math',tested:'what-matters'};
 page('index.html','/',T.home,'lab',S.lab.replace('<section id="lab" hidden>','<section id="lab" hidden>'));
 for(const [id,f] of Object.entries(F))page(f+'.html','/'+f,T[id],id);
 page('record.html','/record',T.you,'you',null,false);

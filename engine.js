@@ -36,10 +36,11 @@
   const OTX = M.ot.map((_, i) => -20 + i / 2), otStart = sp => interp(OTX, M.ot, sp);
   const X = new Float32Array(11);
 
-  // sizes, all on the log scale unless noted. Each one was learned on older seasons and helped on newer ones
+  // Sizes, all on the log scale unless noted. backup, rz and cold count in our number, with the kicker, the punter and "g" below.
+  // script, lead and wind are used only to show how far those would lean a call: their size is not certain enough to count (tested 25 Dec 2026)
   const ADJ = {
     backup: -.15, backup20: -.35, // a quarterback who came in cold; inside the 20
-    rz: 1.6,                      // red zone defense rating, goal to go
+    rz: .8,                       // red zone defense rating, goal to go: half the size recent seasons suggest, because older ones do not show it
     script: .07,                  // per 14 points above the scoring pace: converting, outside the 20, second half
     lead: -.062,                  // per 14 points above the pace: how safe a one-score lead is, second half
     wind: -.022,                  // per mph over 8, on kicks of 45 or more, building up from 35
@@ -146,7 +147,9 @@
       const { q, t, yl, sd } = d, ytg = Math.min(d.ytg, yl), [h, g] = clock(q, t), h6 = Math.max(h - 6, 0), g6 = Math.max(g - 6, 0);
       const late = (q >= 4 && sd < 0 && g <= 600) || value({ own: true, yl, sd, h, g, q, down: 4 }) < 0.15;
       const pc0 = conv(ytg, yl, c.spread, late); let pc = pc0;
-      if (A) pc = logis(L(pc0) + (A.q ? yl <= 20 ? ADJ.backup20 : ADJ.backup : 0) + (A.z && ytg >= yl ? ADJ.rz * A.z : 0) + (A.s && q >= 3 && yl > 20 ? ADJ.script * A.s : 0));
+      // nfl4th expects trailing teams to convert more often late. That comes from plays with room behind the defense and does not hold on goal to go from the 4 or farther
+      const bump = A && A.g && late && ytg >= yl && ytg >= 4 ? Math.max(0, M.clate[Math.min(ytg, 30) - 1]) : 0;
+      if (A) pc = logis(L(pc0) - bump + (A.q ? yl <= 20 ? ADJ.backup20 : ADJ.backup : 0) + (A.z && ytg >= yl ? ADJ.rz * A.z : 0) + (A.s && q >= 3 && yl > 20 ? ADJ.script * A.s : 0));
       const ti = Math.min(ytg, 30) - 1, r = yl - ytg;
       let succ = 0;
       const tdv = () => { const w = tries(true, sd + 6, h6, g6, q); return Math.max(w.go1, w.go2); };
