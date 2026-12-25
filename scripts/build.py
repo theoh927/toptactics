@@ -58,7 +58,10 @@ def passer(r):
     # who was throwing: the last passer before this play, or the first one of the game
     ix,n=QN.get((r.game_id,r.posteam),(None,None)); return None if n is None else n[max(0,np.searchsorted(ix,r.Index)-1)]
 def rain(w):
-    w=str(w).lower(); return bool(re.search('rain|shower|drizzle|storm',w) and not re.search('chance|no rain',w))
+    # 1 rain, 2 real snow, 0 dry or only flurries
+    w=str(w).lower()
+    if re.search('chance|no rain|no snow|possible',w): return 0
+    return 1 if re.search('rain|shower|drizzle|storm',w) else 2 if re.search('snow|sleet|wintry',w) and not re.search('light snow|flurr',w) else 0
 def landed(g,r):
     # where the next snap starts after a punt: [yards from the other team's goal line, 1 if the punting team kept it]
     if r.touchdown==1 and pd.notna(r.td_team): return [0,1] if r.td_team==r.posteam else [100,0]
@@ -82,7 +85,7 @@ for r,b in rows:
     if True:
         g=G[r.game_id]; b['po'],b['pd']=passing(g,r,r.posteam),passing(g,r,r.defteam)
         if passer(r): b['qn']=passer(r)
-        if r.roof in('outdoors','open') and rain(r.weather): b['rn']=1
+        if r.roof in('outdoors','open') and rain(r.weather): b['rn']=rain(r.weather)
         b['desc']=re.sub(r'^\(\d*:?\d+\)\s*','',str(r.desc)); b['cx']=[ctx(g,r,r.posteam),ctx(g,r,r.defteam)]
         b['g']=f"{L.get(r.away_team,r.away_team)} at {L.get(r.home_team,r.home_team)}"
     out.append(b)
