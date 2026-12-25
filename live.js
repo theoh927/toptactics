@@ -8,6 +8,9 @@
   const toGoal = (x, own) => { const m = String(x?.possessionText || '').match(/^([A-Z]{2,3}) (\d+)$/); return m ? (ab(m[1]) === own ? 100 - m[2] : +m[2]) : /^50$/.test(x?.possessionText || '') ? 50 : x?.yardsToEndzone; };
   const isKO = p => /kickoff/i.test(p.type?.text || '');
 
+  // ESPN sometimes sends AccuWeather's icon number in place of words
+  const SKY = { 1: 'Sunny', 2: 'Mostly sunny', 3: 'Partly sunny', 4: 'Some clouds', 5: 'Hazy', 6: 'Mostly cloudy', 7: 'Cloudy', 8: 'Overcast', 11: 'Fog', 12: 'Showers', 13: 'Showers', 14: 'Showers', 15: 'Rain and thunderstorms', 16: 'Rain and thunderstorms', 17: 'Rain and thunderstorms', 18: 'Rain', 19: 'Flurries', 20: 'Flurries', 21: 'Flurries', 22: 'Snow', 23: 'Snow', 24: 'Ice and sleet', 25: 'Sleet', 26: 'Freezing rain', 29: 'Rain and snow', 30: 'Hot', 31: 'Cold', 32: 'Windy', 33: 'Clear', 34: 'Mostly clear', 35: 'Partly cloudy', 36: 'Some clouds', 37: 'Hazy', 38: 'Mostly cloudy', 39: 'Showers', 40: 'Showers', 41: 'Rain and thunderstorms', 42: 'Rain and thunderstorms', 43: 'Flurries', 44: 'Snow' };
+  const sky = v => { v = String(v ?? '').trim(); return /^\d+$/.test(v) ? SKY[+v] || '' : v };
   // events: one scoreboard event; g: the summary for that game
   function parse(g, ev) {
     const comp = g.header.competitions[0], T = {};
@@ -89,7 +92,7 @@
       const G = { id: ev.id, name: `${ab(a.team.abbreviation)} at ${ab(h.team.abbreviation)}`, state: s, score: s === 'pre' ? '' : `${a.score}-${h.score}`, detail: s === 'pre' ? '' : ev.status.type.shortDetail, date: ev.date, week: sb.season?.type === 3 ? { 1: 19, 2: 20, 3: 21, 5: 22 }[sb.week?.number] : sb.week?.number, calls: [] };
       games.push(G); if (s === 'pre') return;
       if (cache[ev.id]?.final) { G.calls = cache[ev.id].calls; G.wx = cache[ev.id].wx; return; }
-      try { const sm = await get('summary?event=' + ev.id), w = sm.gameInfo?.weather || {}, W = ev.weather || {}; G.wx = c.venue?.indoor ? ['dome', null, null, ''] : ['outdoors', w.temperature ?? W.temperature ?? null, null, W.displayValue || '', w.gust ?? null]; G.calls = parse(sm, ev); cache[ev.id] = { final: s === 'post', calls: G.calls, wx: G.wx }; } catch (e) { G.calls = cache[ev.id]?.calls || []; G.err = String(e.message || e); }
+      try { const sm = await get('summary?event=' + ev.id), w = sm.gameInfo?.weather || {}, W = ev.weather || {}; G.wx = c.venue?.indoor ? ['dome', null, null, ''] : ['outdoors', w.temperature ?? W.temperature ?? null, null, sky(W.displayValue || W.conditionId || w.conditionId), w.gust ?? null]; G.calls = parse(sm, ev); cache[ev.id] = { final: s === 'post', calls: G.calls, wx: G.wx }; } catch (e) { G.calls = cache[ev.id]?.calls || []; G.err = String(e.message || e); }
     }));
     games.sort((x, y) => x.date.localeCompare(y.date)); return games;
   }
