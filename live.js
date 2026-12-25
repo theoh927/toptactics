@@ -27,7 +27,7 @@
     let half = 1, hs = 0, as = 0, prev = null, prevClock = 900;
     const margin = t => t === home ? hs - as : as - hs;
     const row = (t, q, clock) => ({ q, t: clock, sd: margin(t), pt: to[t], dt: to[other(t)], spread: t === home ? spHome : -spHome, total, home: t === home ? 1 : 0, out: outdoors, recv: first ? t !== first : false,
-      pts: hs + as, bk: cold(t), tm: T[t].ab, op: T[other(t)].ab, g: `${T[away].ab} at ${T[home].ab}`, gid: g.header.id, cx: [ctx(t), ctx(other(t))] });
+      pts: hs + as, bk: cold(t), tm: T[t].ab, op: T[other(t)].ab, g: `${T[away].ab} at ${T[home].ab}`, gid: g.header.id, po: st[t].db.slice(), pd: st[other(t)].db.slice(), cx: [ctx(t), ctx(other(t))] });
     // a backup who came in during the game: the last two dropbacks were his, and he did not start
     const cold = t => { const q = st[t].qb, n = q.length; return n > 2 && q[n - 1] === q[n - 2] && q[n - 1] !== q[0] ? [q[n - 1], q[0]] : undefined };
     const done = [];
@@ -74,13 +74,13 @@
       out.push({ ...row(e.team.id, s.period || prev.period.number, Math.max(1, secs(s.displayClock) || prevClock)), k: '4', ytg: Math.min(e.distance, toGoal(e, T[e.team.id].ab)), yl: toGoal(e, T[e.team.id].ab), ch: null, desc: '', id: `${g.header.id}-${prev.id}-4` });
     return out.filter(c => c.yl > 0 && c.yl < 99 && c.ytg > 0);
 
-    function stat() { return { qb: [], n: 0, y: 0, a3: 0, c3: 0, pass: {}, rush: {}, rec: {} }; }
+    function stat() { return { qb: [], db: [0, 0, 0], n: 0, y: 0, a3: 0, c3: 0, pass: {}, rush: {}, rec: {} }; }
     function tally(p, text, type, own) {
       if (!own || !st[own] || !(p.start.down > 0) || /no play/i.test(text) || /punt|field goal|kickoff|penalty/i.test(type)) return;
       const s = st[own], y = p.statYardage || 0, td = /TOUCHDOWN/.test(text) && !/return/i.test(type), t0 = text.split(/TWO-POINT/)[0];
       const N = "([A-Z][A-Za-z]{0,2}\\.\\s?[A-Z][\\w'\\-]*(?: (?:Jr|Sr|II|III|IV)\\.?)?)";
       s.n++; s.y += y; if (p.start.down === 3) { s.a3++; if (td || (p.end?.down === 1 && p.end?.team?.id === own)) s.c3++; }
-      const qb = t0.match(new RegExp(N + ' (?:pass |sacked|scrambles)')); if (qb) s.qb.push(qb[1]);
+      const qb = t0.match(new RegExp(N + ' (?:pass |sacked|scrambles)')); if (qb) { s.qb.push(qb[1]); if (!/spiked/i.test(t0)) { const it = /INTERCEPTED/.test(t0) || /interception/i.test(type), g = it ? 0 : y; s.db[0]++; s.db[1] += g; s.db[2] += g + (it ? -45 : td && !/FUMBLES/.test(t0) ? 20 : 0); } }
       const ps = t0.match(new RegExp(N + ' pass ')); if (ps && !/sacked/.test(t0)) { const o = s.pass[ps[1]] ||= { c: 0, a: 0, y: 0, td: 0, i: 0 }; o.a++; if (/interception/i.test(type) || /INTERCEPTED/.test(t0)) o.i++; else if (!/incomplet/i.test(type + t0)) { o.c++; o.y += y; if (td) o.td++; const r = t0.match(new RegExp(' to ' + N)); if (r) { const w = s.rec[r[1]] ||= { n: 0, y: 0 }; w.n++; w.y += y; } } }
       else if (/rush/i.test(type)) { const r = t0.match(new RegExp(N + ' (?:up|left|right|scrambles|rushes|kneels|FUMBLES)')); if (r) { const w = s.rush[r[1]] ||= { n: 0, y: 0 }; w.n++; w.y += y; } }
     }

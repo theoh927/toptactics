@@ -44,7 +44,16 @@ def ctx(g,r,team):
     if len(q):
         z=q.groupby('receiver_player_name').receiving_yards.agg(['count','sum']).sort_values('sum').iloc[-1];out['pl'].append(f"{z.name} {int(z['count'])} rec, {int(z['sum'])} yds")
     return out
-G={k:v for k,v in d.groupby('game_id')}
+# only the columns the summaries read, which makes this several times faster
+G={k:v for k,v in d[['game_id','posteam','td_team','pass','rush','two_point_attempt','fixed_drive','fixed_drive_result','yards_gained','third_down_converted','third_down_failed','pass_attempt','sack','passer_player_name','complete_pass','passing_yards','pass_touchdown','interception','rush_attempt','rusher_player_name','rushing_yards','receiver_player_name','receiving_yards','down','qtr','yardline_100']].groupby('game_id')}
+# pass plays before each snap, sacks and scrambles included: [plays, yards, yards with interceptions -45 and touchdowns +20]
+_m=(d['pass']==1)&(d.play_type!='no_play')&(d.qb_spike!=1)&(d.two_point_attempt!=1)&d.epa.notna();_y=d.yards_gained.fillna(0)
+PS=pd.DataFrame(dict(g=d.game_id,t=d.posteam,n=_m*1,y=_y.where(_m,0),a=(_y-45*d.interception.fillna(0)+20*((d.touchdown==1)&(d.td_team==d.posteam))).where(_m,0)))
+PS={k:(v.index.values,v[['n','y','a']].cumsum().values) for k,v in PS[PS.t.notna()].groupby(['g','t'])}
+def passing(g,r,team):
+    ix,c=PS.get((r.game_id,team),(np.array([]),None)); i=np.searchsorted(ix,r.Index); return [int(x) for x in c[i-1]] if i else [0,0,0]
+def rain(w):
+    w=str(w).lower(); return bool(re.search('rain|shower|drizzle|storm',w) and not re.search('chance|no rain',w))
 def landed(g,r):
     # where the next snap starts after a punt: [yards from the other team's goal line, 1 if the punting team kept it]
     if r.touchdown==1 and pd.notna(r.td_team): return [0,1] if r.td_team==r.posteam else [100,0]
@@ -66,7 +75,9 @@ for r,b in rows:
         if x: b['px']=x
     if pd.notna(r.home_score) and pd.notna(r.away_score): b['fin']=[int(r.home_score),int(r.away_score)] if r.posteam==r.home_team else [int(r.away_score),int(r.home_score)]
     if True:
-        g=G[r.game_id]; b['desc']=re.sub(r'^\(\d*:?\d+\)\s*','',str(r.desc)); b['cx']=[ctx(g,r,r.posteam),ctx(g,r,r.defteam)]
+        g=G[r.game_id]; b['po'],b['pd']=passing(g,r,r.posteam),passing(g,r,r.defteam)
+        if r.roof in('outdoors','open') and rain(r.weather): b['rn']=1
+        b['desc']=re.sub(r'^\(\d*:?\d+\)\s*','',str(r.desc)); b['cx']=[ctx(g,r,r.posteam),ctx(g,r,r.defteam)]
         b['g']=f"{L.get(r.away_team,r.away_team)} at {L.get(r.home_team,r.home_team)}"
     out.append(b)
 json.dump(out,open('data/rows.json','w'));print(WK,len(out),sum(x['w']==WK for x in out))
