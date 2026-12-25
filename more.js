@@ -197,10 +197,10 @@ window.MORE = (() => {
     const kick = Math.max(r.fg, r.punt ?? 0); $('x-tree').innerHTML = treeOf(r, true);
     $('x-say').innerHTML = `Read it left to right. Going for it works ${P0(r.pc)} of the time. If it works they win ${P0(r.succ)} of the time, and if not, ${P0(r.fail)}. Blend those together and going for it is worth <b>${P0(r.go)}</b>. The best kick is worth ${P0(kick)}. So going for it is better by about <b>${pts(r.edge)} points</b>. Indianapolis went for it, a sneak gained 2 yards, and they scored a touchdown five plays later to win.`;
   }
-  const done = {}, INIT = { overtime: initOT, clock: initClock, penalties: () => window.FLAGS.init(T), worst: initWorst, averages: initAvg, learn: async () => { example(); await initTwo() } };
+  const done = {}, INIT = { overtime: initOT, clock: initClock, penalties: () => window.FLAGS.init(T), timeouts: () => window.BURNS.init(T), worst: initWorst, averages: initAvg, learn: async () => { example(); await initTwo() } };
   return {
     treeOf, init(t) { T = t; $ = t.$; NW = t.NW },
-    show(v) { if (INIT[v] && !done[v] && T) { done[v] = 1; Promise.resolve().then(INIT[v]).catch(e => { done[v] = 0; const m = $({ penalties: 'pn-h', worst: 'w-n', averages: 'a-h', learn: 'g-w' }[v] || 'load'); if (m) m.textContent = 'This did not load. Refresh to try again.'; console.error(e) }) } },
+    show(v) { if (INIT[v] && !done[v] && T) { done[v] = 1; Promise.resolve().then(INIT[v]).catch(e => { done[v] = 0; const m = $({ penalties: 'pn-h', timeouts: 'ts-h', worst: 'w-n', averages: 'a-h', learn: 'g-w' }[v] || 'load'); if (m) m.textContent = 'This did not load. Refresh to try again.'; console.error(e) }) } },
     _: { third, otEval, set OB(x) { OB = x } }
   };
 })();

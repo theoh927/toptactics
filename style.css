@@ -148,3 +148,6 @@ main>section{scroll-margin-top:300px}
 #penalties a,.lp a{color:inherit;font-weight:600}
 #lwel{margin-top:14px}#lwel button{flex:1 1 200px;min-height:50px}#penalties .more .ul{margin-top:12px}#penalties .more .two{margin-top:14px}
 @media(max-width:760px){.pp{gap:14px}#penalties .pq{padding:16px}#pc-t button{flex:1 1 100%}}
+.th2{align-items:start}.th2 h3{margin-top:4px}.lim5{max-width:720px}.lim5 th:not(:first-child),.lim5 td{width:19%}#timeouts .big{font-size:38px;margin:2px 0 6px}#timeouts .pq .big{font-size:30px}#timeouts a{color:inherit;font-weight:600}#timeouts .who{margin:14px 0 10px}#timeouts .more .two{margin-top:14px}#timeouts>p{max-width:68ch}#to-bill p{max-width:68ch}
+.tob{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--line)}.tob>span:first-child{display:inline-flex;align-items:center;gap:8px}.tob p{flex-basis:100%;margin:0}
+@media(max-width:760px){#timeouts .pq{padding:16px}#tt-t button{flex:1 1 100%}.lim5 th,.lim5 td{padding-right:8px;font-size:15px}}
