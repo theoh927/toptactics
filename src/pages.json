@@ -11,7 +11,7 @@
   "penalties": ["NFL penalty calculator: accept or decline?", "Should a team accept or decline the penalty? What to do with a flag on a touchdown: kick, or go for 2 from the 1? Graded on real NFL plays."],
   "learn": ["Learn NFL 4th down and 2-point decisions", "Plain-English lessons on win probability, 4th downs, 2-point tries, kickers, punts and weather, by how much you already know."],
   "math": ["The math behind our 4th down decisions", "How the 4th down model works step by step, a worked example, how accurate it is, and what it gets wrong."],
-  "home": ["Top Tactics: NFL 4th down decisions, explained", "Make the call on real NFL 4th downs and 2-point tries, then see what the numbers and the coach said. Live during games."],
+  "home": ["Top Tactics: NFL decisions, explained", "What NFL teams should do, what they really did, and why. 4th downs, 2-point tries, penalties and overtime, graded live during games."],
   "tested": ["What matters on 4th down, and what does not", "Everything we tested for 4th down decisions: backup quarterbacks, red zone defense, wind, rain, star players out, low-scoring games and more, with what we found."],
   "accuracy": ["How accurate are our 4th down predictions?", "What we said would happen on 4th downs and field goals, and what really happened. Every miss is shown, and it updates every day of the season."]
 }

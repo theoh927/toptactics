@@ -95,7 +95,7 @@ window.FLAGS = (() => {
   async function init(t) {
     T = t; $ = t.$; PENALTY.data = await get('downs.json');
     const slide = (id, st, key, fn, f) => { const e = $(id), o = $(id + '-o'), set = () => { e.value = st[key]; o.textContent = f(st[key]) }; e.oninput = () => { st[key] = +e.value; set(); fn() }; set(); return set };
-    const TABS = [['td', 'A touchdown'], ['fg', 'A made field goal'], ['any', 'Any other play']]; let tab = 'fg'; const showTab = v => { tab = v; for (const [k] of TABS) $('pc-' + k).hidden = k !== v }; seg('pc-t', TABS, () => tab, showTab); showTab(tab);
+    const TABS = [['td', 'A touchdown'], ['fg', 'A made field goal'], ['any', 'Any other play']]; let tab = 'fg'; const showTab = v => { tab = v; for (const [k] of TABS) $('pc-' + k).hidden = k !== v }; const draw = () => { seg('pc-t', TABS, () => tab, showTab); showTab(tab) }; draw(); goTab = v => { tab = v; draw() }; if (want) { const v = want; want = null; go(v) }
     real();
     const c = () => choice(), Q = [1, 2, 3, 4].map(x => [x, x]), gain = v => v < 0 ? 'Loss of ' + -v : v === 0 ? 'No gain' : v;
     const fouls = () => { const by = F[s.f][0]; $('pn-f').innerHTML = Object.entries(F).filter(([, v]) => v[0] === by).map(([i, v]) => `<option value="${i}">${v[1]}</option>`).join(''); $('pn-f').value = s.f };
@@ -120,5 +120,8 @@ window.FLAGS = (() => {
     d.className = 'lp'; d.hidden = !open; d.innerHTML = `<p>${sit} ${T.esc(r.foul)} on ${T.esc(r.k === 'p' && r.by === 'off' ? r.tm : r.op)}. ${opt}</p>` + (r.late ? '<p class="gap">This late, clock rules after a penalty decide too much for us to grade it yet.</p>' : `${bar(N[0], r.A, 'go')}${bar(N[1], r.B, 'fg')}<p class="gap">${{ accept: 'Accepting', decline: 'Declining', two: 'Going for 2', kick: 'Kicking', take: r.k === 'f' ? 'Taking them off' : 'Going for 2', keep: r.k === 'f' ? 'Keeping the 3' : 'Keeping the point' }[r.best]} gave them the better chance to win${r.edge < .02 ? ', but not by enough to call it wrong' : ''}.</p>`) + '<p class="gap"><a href="/penalties">Try your own on the penalties page</a></p>';
     b.onclick = () => { d.hidden = !d.hidden; b.ariaExpanded = !d.hidden; toggle(r.id, !d.hidden) }; box.append(b, d); return box;
   }
-  return { init, live };
+  // links from the front page open the right calculator
+  let goTab = null, want = null;
+  function go(v) { if (v !== 'real' && !goTab) { want = v; return } if (v !== 'real') goTab(v); document.getElementById(v === 'real' ? 'flag-real' : 'flag-try')?.scrollIntoView() }
+  return { init, live, go };
 })();
