@@ -37,13 +37,15 @@
   const X = new Float32Array(11);
 
   // Sizes, all on the log scale unless noted. backup, rz and cold count in our number, with the kicker and the punter.
-  // field, lead and wind are used only to show how far those would lean a call: their size is not certain enough to count (tested 25 Dec 2026)
+  // field, lead, wind and windc are used only to show how far those would lean a call: their size is not certain enough to count (tested 25 Dec 2026)
   const ADJ = {
     backup: -.1, backup20: -.25, // a quarterback who came in cold; inside the 20
     rz: .8,                       // red zone defense rating, goal to go: half the size recent seasons suggest, because older ones do not show it
-    pass: .03,                    // per yard of a team's own passing today against average (yards per pass play, interceptions -45, touchdowns +20), 2 or more to go
+    pass: .035,                   // per yard of a team's own passing today against average (yards per pass play, interceptions -45, touchdowns +20), 4 or more to go
+    qb: .8,                       // the quarterback's past passing against average, in points added per pass play, 4 or more to go
     rain: -.12,                   // rain during the game, 2 or more to go
-    far: -.43,                    // a kick of 60 or more that is at least 4 yards past the longest this kicker has made
+    far: -.15, farwx: -.3,        // kicks past 60, unless he has made one about that long: per extra yard, and once more in rain or 12+ mph wind
+    windc: -.06,                  // 15+ mph wind on 4 or more to go (shown, not counted)
     field: -.026,                 // per yard of both teams' passing against average: field position matters more when neither can throw, second half (shown, not counted)
     lead: -.062,                  // per 14 points above the pace: how safe a one-score lead is, second half
     wind: -.022,                  // per mph over 8, on kicks of 45 or more, building up from 35
@@ -151,7 +153,7 @@
       const { q, t, yl, sd } = d, ytg = Math.min(d.ytg, yl), [h, g] = clock(q, t), h6 = Math.max(h - 6, 0), g6 = Math.max(g - 6, 0);
       const late = (q >= 4 && sd < 0 && g <= 600) || value({ own: true, yl, sd, h, g, q, down: 4 }) < 0.15;
       const pc0 = conv(ytg, yl, c.spread, late); let pc = pc0;
-      if (A) pc = logis(L(pc0) + (A.q ? yl <= 20 ? ADJ.backup20 : ADJ.backup : 0) + (A.z && ytg >= yl ? ADJ.rz * A.z : 0) + (ytg >= 2 ? (A.y ? ADJ.pass * A.y : 0) + (A.r && c.outdoors ? ADJ.rain : 0) : 0));
+      if (A) pc = logis(L(pc0) + (A.q ? yl <= 20 ? ADJ.backup20 : ADJ.backup : 0) + (A.z && ytg >= yl ? ADJ.rz * A.z : 0) + (ytg >= 4 ? (A.y ? ADJ.pass * A.y : 0) + (A.e ? ADJ.qb * A.e : 0) + (A.v && c.outdoors ? ADJ.windc : 0) : 0) + (ytg >= 2 && A.r && c.outdoors ? ADJ.rain : 0));
       const ti = Math.min(ytg, 30) - 1, r = yl - ytg;
       let succ = 0;
       const tdv = () => { const w = tries(true, sd + 6, h6, g6, q); return Math.max(w.go1, w.go2); };
@@ -178,7 +180,7 @@
       const go = pc * succ + (1 - pc) * fail;
       const fp0 = FG[yl - 1] || 0, D = yl + 18; let fp = fp0;
       if (A && fp0 > .02 && fp0 < .9995 && D <= 62) fp = logis(L(fp0) + (A.k || 0) + (A.w > 8 && c.outdoors ? ADJ.wind * (A.w - 8) * cl((D - 35) / 10, 0, 1) : 0));
-      if (A && A.l && D >= 60 && D - A.l >= 4 && fp > 0 && fp < 1) fp = logis(L(fp) + ADJ.far);
+      if (A && A.l && D > 60 && fp > 0 && fp < 1) fp = logis(L(fp) + ADJ.far * (D - 60) + (A.l > 1 ? ADJ.farwx : 0));
       const make = value({ own: false, yl: KO, sd: -sd - 3, h: h6, g: g6, q }), miss = value({ own: false, yl: cl(100 - yl - 8, 1, 80), sd: -sd, h: h6, g: g6, q });
       const fg = fp * make + (1 - fp) * miss;
       let punt = null; const P = M.punt[yl];

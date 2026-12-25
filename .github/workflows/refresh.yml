@@ -29,6 +29,7 @@ jobs:
           python scripts/teams.py
           python scripts/weather.py || echo 'no hourly weather today'
           python scripts/defense.py
+          python scripts/qbs.py
           node scripts/grade.js
           node scripts/coaches.js
           python scripts/context.py
@@ -43,5 +44,5 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add weeks coaches.json season.json context.json plays.bin spots.json otgames.json league.json kickers.json teams.json defense.json accuracy.json hourly.json ours.json teampages.json views.json app.js team.js sitemap.xml '*.html' teams learn
+          git add weeks coaches.json season.json context.json plays.bin spots.json otgames.json league.json kickers.json teams.json defense.json qbs.json accuracy.json hourly.json ours.json teampages.json views.json app.js team.js sitemap.xml '*.html' teams learn
           git diff --cached --quiet || (git commit -m "Refresh season data" && git pull --rebase && git push)

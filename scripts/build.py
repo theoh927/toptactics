@@ -52,6 +52,11 @@ PS=pd.DataFrame(dict(g=d.game_id,t=d.posteam,n=_m*1,y=_y.where(_m,0),a=(_y-45*d.
 PS={k:(v.index.values,v[['n','y','a']].cumsum().values) for k,v in PS[PS.t.notna()].groupby(['g','t'])}
 def passing(g,r,team):
     ix,c=PS.get((r.game_id,team),(np.array([]),None)); i=np.searchsorted(ix,r.Index); return [int(x) for x in c[i-1]] if i else [0,0,0]
+QN=d[_m&d.passer_player_name.notna()][['game_id','posteam','passer_player_name']]
+QN={k:(v.index.values,v.passer_player_name.values) for k,v in QN.groupby(['game_id','posteam'])}
+def passer(r):
+    # who was throwing: the last passer before this play, or the first one of the game
+    ix,n=QN.get((r.game_id,r.posteam),(None,None)); return None if n is None else n[max(0,np.searchsorted(ix,r.Index)-1)]
 def rain(w):
     w=str(w).lower(); return bool(re.search('rain|shower|drizzle|storm',w) and not re.search('chance|no rain',w))
 def landed(g,r):
@@ -76,6 +81,7 @@ for r,b in rows:
     if pd.notna(r.home_score) and pd.notna(r.away_score): b['fin']=[int(r.home_score),int(r.away_score)] if r.posteam==r.home_team else [int(r.away_score),int(r.home_score)]
     if True:
         g=G[r.game_id]; b['po'],b['pd']=passing(g,r,r.posteam),passing(g,r,r.defteam)
+        if passer(r): b['qn']=passer(r)
         if r.roof in('outdoors','open') and rain(r.weather): b['rn']=1
         b['desc']=re.sub(r'^\(\d*:?\d+\)\s*','',str(r.desc)); b['cx']=[ctx(g,r,r.posteam),ctx(g,r,r.defteam)]
         b['g']=f"{L.get(r.away_team,r.away_team)} at {L.get(r.home_team,r.home_team)}"

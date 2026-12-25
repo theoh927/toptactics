@@ -27,7 +27,7 @@
     let half = 1, hs = 0, as = 0, prev = null, prevClock = 900;
     const margin = t => t === home ? hs - as : as - hs;
     const row = (t, q, clock) => ({ q, t: clock, sd: margin(t), pt: to[t], dt: to[other(t)], spread: t === home ? spHome : -spHome, total, home: t === home ? 1 : 0, out: outdoors, recv: first ? t !== first : false,
-      pts: hs + as, bk: cold(t), tm: T[t].ab, op: T[other(t)].ab, g: `${T[away].ab} at ${T[home].ab}`, gid: g.header.id, po: st[t].db.slice(), pd: st[other(t)].db.slice(), cx: [ctx(t), ctx(other(t))] });
+      pts: hs + as, bk: cold(t), qn: st[t].qb.at(-1), tm: T[t].ab, op: T[other(t)].ab, g: `${T[away].ab} at ${T[home].ab}`, gid: g.header.id, po: st[t].db.slice(), pd: st[other(t)].db.slice(), cx: [ctx(t), ctx(other(t))] });
     // a backup who came in during the game: the last two dropbacks were his, and he did not start
     const cold = t => { const q = st[t].qb, n = q.length; return n > 2 && q[n - 1] === q[n - 2] && q[n - 1] !== q[0] ? [q[n - 1], q[0]] : undefined };
     const done = [];
