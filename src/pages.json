@@ -8,6 +8,7 @@
   "averages": ["How often NFL teams go for it on 4th down", "NFL 4th down averages: how often teams go for it, how often it works by distance, and how that has changed since 2015."],
   "overtime": ["NFL overtime calculator under the current rules", "Should you take the ball first in overtime? Should you go for it on 4th down? NFL overtime decisions now that both teams get the ball."],
   "clock": ["Clock tools: protect a lead, kneel, or score before halftime", "Run or pass on 3rd down with a late lead, when you can kneel out the clock, and whether to try to score before halftime."],
+  "penalties": ["NFL penalty calculator: accept or decline?", "Should a team accept or decline the penalty? What to do with a flag on a touchdown: kick, or go for 2 from the 1? Graded on real NFL plays."],
   "learn": ["Learn NFL 4th down and 2-point decisions", "Plain-English lessons on win probability, 4th downs, 2-point tries, kickers, punts and weather, by how much you already know."],
   "math": ["The math behind our 4th down decisions", "How the 4th down model works step by step, a worked example, how accurate it is, and what it gets wrong."],
   "home": ["Top Tactics: NFL 4th down decisions, explained", "Make the call on real NFL 4th downs and 2-point tries, then see what the numbers and the coach said. Live during games."],
