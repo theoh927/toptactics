@@ -59,6 +59,14 @@
     const r = G.two(s), [h, g] = clockOf(s.q, s.t), at = p => 1 - (1 - G.value({ own: false, yl: START[yds === 15 ? 50 : 40], sd: -(s.sd + p), h, g, q: s.q }));
     const keep = at(1), go = ONE * r.w2 + (1 - ONE) * r.w0; return { keep, go, c2: ONE, w0: r.w0, w1: r.w1, w2: r.w2, edge: go - keep, best: go > keep ? 'two' : 'keep', start: START[yds === 15 ? 50 : 40] };
   }
-  root.PENALTY = { table, flag, touchdown, during, convert, ONE, START, set data(x) { D = x }, get data() { return D } };
+  // a made field goal with a flag on the defense: keep the 3, or take them off and play on.
+  // s: the kick { q, t, sd, dn, ytg, yl }, sd before the kick. first: automatic 1st down. ko: a personal foul, whose 15 yards can go on the kickoff instead
+  function fieldgoal(G, s, yds, first, ko, at) {
+    const t = Math.max(1, s.t - 5), [h, g] = clockOf(s.q, t), y = Math.min(yds, s.yl / 2), yl = cl(Math.round(s.yl - y), 1, 99), one = first || y >= s.ytg;
+    const acc = at || { dn: one ? 1 : s.dn, ytg: one ? Math.min(10, yl) : Math.max(1, Math.round(s.ytg - y)), yl };
+    const start = START[ko ? 50 : 35], keep = G.value({ own: false, yl: start, sd: -(s.sd + 3), h, g, q: s.q }), take = table(G)({ q: s.q, t, sd: s.sd, ...acc }, true);
+    return { acc, start, keep, take, edge: take - keep, best: take > keep ? 'take' : 'keep' };
+  }
+  root.PENALTY = { table, flag, touchdown, during, fieldgoal, convert, ONE, START, set data(x) { D = x }, get data() { return D } };
   if (typeof module !== 'undefined') module.exports = root.PENALTY;
 })(typeof window === 'undefined' ? globalThis : window);
