@@ -47,9 +47,10 @@ window.FLAGS = (() => {
   }
 
   /* flags on a touchdown */
-  const d = { m: 'td', sd: 6, q: 1, t: 211 }; let dset = [];
+  const d = { m: 'td', sd: 1, q: 3, t: 480 }; let dset = [];
   function touch() {
     const G = game(), o = $('pt-out'), td = d.m === 'td', r = td ? PENALTY.touchdown(G, d) : PENALTY.during(G, d, d.m === 'k15' ? 15 : 5), other = td ? r.kick : r.keep, b = td ? 'Kick' : 'Keep the point';
+    $('pt-ex').innerHTML = `<b>The example:</b> a team is ${T.sc(d.sd)} after its touchdown, ${T.mmss(d.t)} left in Q${d.q}. ${td ? 'The defense is flagged 15 yards on the play.' : `The extra point is good, but the defense is flagged ${d.m === 'k15' ? '15 yards' : 'for offside'}.`} <b>The scoring team chooses.</b> Change anything below.`;
     o.innerHTML = `<p class="mut">The numbers say</p><p class="big">${lab(r.edge, 'Go for 2', b)}</p><p>${r.edge > 0 ? 'Going for 2' : td ? 'Kicking' : 'Keeping the point'} is better by ${pts(r.edge)} points of win probability.</p>${bar('Go for 2', r.go, 'go')}${bar(b, other, 'fg')}<p class="gap">${td ? `The kick moves up to about the 7 and is good ${P0(r.k)} of the time.` : `Keeping the point moves the kickoff to ${d.m === 'k15' ? 'midfield, and the other team starts near its own 20' : 'the 40, which gains only a couple of yards'}. An average kickoff leaves them near their own 31.`} Going for 2 is from the 1, which works ${P0(r.c2)} of the time.</p>`;
   }
 
