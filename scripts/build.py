@@ -57,6 +57,8 @@ def landed(g,r):
 out=[]
 for r,b in rows:
     b.update(w=int(r.week),tm=L.get(r.posteam,r.posteam),op=L.get(r.defteam,r.defteam),c=r.home_coach if r.posteam==r.home_team else r.away_coach,id=f"{r.game_id}_{int(r.play_id)}")
+    if pd.notna(r.posteam_score) and pd.notna(r.defteam_score): b['pts']=int(r.posteam_score+r.defteam_score)
+    if b['out'] and (pd.notna(r.temp) or pd.notna(r.wind)): b['kw']=[None if pd.isna(r.temp) else round(r.temp),None if pd.isna(r.wind) else round(r.wind)]
     if isinstance(r.time_of_day,str): b['h']=int(pd.Timestamp(r.time_of_day[:19]).timestamp()//3600)
     if b['ch']=='punt':
         x=landed(G[r.game_id],r)

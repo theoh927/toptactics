@@ -1,7 +1,8 @@
 /* Browser version of nfl4th 2.0 (MIT, Ben Baldwin & Sebastian Carl), regulation plays, 2025+ rules.
    Every state is a 1st down after the decision: s = {own, yl, sd, h, g, q}
    own: the deciding team has the ball; yl: yards to the end zone; sd: score margin of the team with
-   the ball; h, g: seconds left in half and game; q: quarter. */
+   the ball; h, g: seconds left in half and game; q: quarter.
+   c.a holds Top Tactics' own adjustments (see ours.js). Without it this is nfl4th 2.0 unchanged. */
 (function (root) {
   const M = root.MODEL, K = M.k, T = M.tree, KO = 69;
   const cl = (x, a, b) => Math.min(Math.max(x, a), b);
@@ -35,7 +36,18 @@
   const OTX = M.ot.map((_, i) => -20 + i / 2), otStart = sp => interp(OTX, M.ot, sp);
   const X = new Float32Array(11);
 
+  // sizes, all on the log scale unless noted. Each one was learned on older seasons and helped on newer ones
+  const ADJ = {
+    backup: -.15, backup20: -.35, // a quarterback who came in cold; inside the 20
+    rz: 1.6,                      // red zone defense rating, goal to go
+    script: .07,                  // per 14 points above the scoring pace: converting, outside the 20, second half
+    lead: -.062,                  // per 14 points above the pace: how safe a one-score lead is, second half
+    wind: -.022,                  // per mph over 8, on kicks of 45 or more, building up from 35
+    cold: 1                       // yards a punt loses per 10 degrees under 40
+  };
+  const L = p => Math.log(p / (1 - p));
   function game(c) {
+    const A = c.a || null;
     const roof = c.outdoors ? '11' : '01', FG = M.fg[roof], PAT15 = FG[14], PAT = M.pat[roof];
     const memo = new Map();
     // x: {sd, sp, home, r2h, yl, h, g, pt, dt, down}
@@ -114,7 +126,9 @@
       let w;
       if (g <= 0) w = endV(sd, otStart(sp));
       else w = predict({ sd, sp, home: own ? c.home : 1 - c.home, r2h: q <= 2 && own === c.recv2h ? 1 : 0, yl, h, g, pt: own ? pt : c.dt, dt: own ? c.dt : pt, down });
-      w = own ? w : 1 - w; smemo.set(key, w); return w;
+      w = own ? w : 1 - w;
+      if (A && A.s && g > 0 && q >= 3 && sd && w > 1e-6 && w < 1 - 1e-6) w = logis(L(w) + ADJ.lead * A.s * (own ? 1 : -1) * Math.sign(sd) * Math.max(0, 1 - Math.max(0, Math.abs(sd) - 8) / 6));
+      smemo.set(key, w); return w;
     }
     function conv(t, y, sp, late) {
       const i = Math.min(t, 30) - 1;
@@ -131,7 +145,9 @@
     function fourth(d) { // {q, t, ytg, yl, sd}
       const { q, t, yl, sd } = d, ytg = Math.min(d.ytg, yl), [h, g] = clock(q, t), h6 = Math.max(h - 6, 0), g6 = Math.max(g - 6, 0);
       const late = (q >= 4 && sd < 0 && g <= 600) || value({ own: true, yl, sd, h, g, q, down: 4 }) < 0.15;
-      const pc = conv(ytg, yl, c.spread, late), ti = Math.min(ytg, 30) - 1, r = yl - ytg;
+      const pc0 = conv(ytg, yl, c.spread, late); let pc = pc0;
+      if (A) pc = logis(L(pc0) + (A.q ? yl <= 20 ? ADJ.backup20 : ADJ.backup : 0) + (A.z && ytg >= yl ? ADJ.rz * A.z : 0) + (A.s && q >= 3 && yl > 20 ? ADJ.script * A.s : 0));
+      const ti = Math.min(ytg, 30) - 1, r = yl - ytg;
       let succ = 0;
       const tdv = () => { const w = tries(true, sd + 6, h6, g6, q); return Math.max(w.go1, w.go2); };
       if (r <= 0) succ = tdv();
@@ -155,7 +171,8 @@
       const dq = M.deftd[ti][yl - 1], dt = tries(false, 6 - sd, h6, g6, q);
       fail = (1 - dq) * fail + dq * Math.min(dt.go1, dt.go2);
       const go = pc * succ + (1 - pc) * fail;
-      const fp = FG[yl - 1] || 0;
+      const fp0 = FG[yl - 1] || 0, D = yl + 18; let fp = fp0;
+      if (A && fp0 > .02 && fp0 < .9995 && D <= 62) fp = logis(L(fp0) + (A.k || 0) + (A.w > 8 && c.outdoors ? ADJ.wind * (A.w - 8) * cl((D - 35) / 10, 0, 1) : 0));
       const make = value({ own: false, yl: KO, sd: -sd - 3, h: h6, g: g6, q }), miss = value({ own: false, yl: cl(100 - yl - 8, 1, 80), sd: -sd, h: h6, g: g6, q });
       const fg = fp * make + (1 - fp) * miss;
       let punt = null; const P = M.punt[yl];
@@ -166,8 +183,12 @@
           punt += P.p[i] * value({ ...s, h: h6, g: g6, q });
         });
       }
+      if (punt !== null && A && (A.p || A.t < 40)) { // win chance per yard of field position, near where an average punt lands
+        const x = punted(d, [50, 0]), at = y => punted(d, [y, 0]).w, y = Math.round(cl(x.spot, 3, 97)), slope = (at(y - 2) - at(y + 2)) / 4;
+        punt += slope * (A.p || 0) - (A.t < 40 ? slope * ADJ.cold * (40 - A.t) / 10 : 0);
+      }
       const kick = punt === null ? fg : Math.max(fg, punt);
-      return { go, fg, punt, pc, succ, fail, fp, make, miss, edge: go - kick, best: go > kick ? 'go' : punt !== null && punt > fg ? 'punt' : 'fg' };
+      return { go, fg, punt, pc, pc0, succ, fail, fp, fp0, make, miss, edge: go - kick, best: go > kick ? 'go' : punt !== null && punt > fg ? 'punt' : 'fg' };
     }
     // grade a punt by where it ended up. px: [yards from the other team's goal line, 1 if the punting team kept the ball]
     function punted(d, px) {
@@ -180,5 +201,5 @@
     function two(d) { const [h, g] = clock(d.q, d.t), r = tries(true, d.sd, h, g, d.q); r.edge = r.go2 - r.go1; r.best = r.edge > 0 ? 'two' : 'kick'; return r; }
     return { fourth, two, value, punted };
   }
-  root.ENGINE = { game };
+  root.ENGINE = { game, ADJ };
 })(typeof window === 'undefined' ? globalThis : window);

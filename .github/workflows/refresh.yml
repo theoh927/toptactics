@@ -25,16 +25,16 @@ jobs:
       - name: Grade every decision
         run: |
           python scripts/build.py
+          python scripts/kickers.py
+          python scripts/teams.py
+          python scripts/weather.py || echo 'no hourly weather today'
+          python scripts/defense.py
           node scripts/grade.js
           node scripts/coaches.js
           python scripts/context.py
           python scripts/plays.py
           python scripts/ot.py
-          python scripts/kickers.py
           node scripts/league.js
-          python scripts/teams.py
-          python scripts/weather.py || echo 'no hourly weather today'
-          python scripts/defense.py
           node scripts/ours.js
           python scripts/team_pages.py
           node scripts/pages.js

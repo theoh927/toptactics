@@ -28,7 +28,7 @@ d = load('data/pbp.csv.gz', 'data/ftn.csv'); P = json.load(open(H)); W = int(d.w
 for w in range(1, W + 2):
     x = d[d.week < w]
     if len(x): o = snap(x); m = o.re.sum() / o.rn.sum(); out['w'][w] = show(o)
-    # red zone defense, pulled toward 40% of last season's gap from average until this season has enough plays
-    out['r'][w] = {t: round(((o.re[t] - m * o.rn[t] if len(x) and t in o.index else 0) + .4 * p * 250) / ((o.rn[t] if len(x) and t in o.index else 0) + 250), 4) for t, p in P['r'].items()}
+    # red zone defense. Last season counts for 40% in week 1, fades each week and is gone by week 8
+    out['r'][w] = {t: round(((o.re[t] - m * o.rn[t] if len(x) and t in o.index else 0) + .4 * max(0, (8 - w) / 7) * p * 250) / ((o.rn[t] if len(x) and t in o.index else 0) + 250), 4) for t, p in P['r'].items()}
 assert len(P['r']) == 32
 json.dump(out, open('defense.json', 'w'), separators=(',', ':')); print('defenses through week', W, os.path.getsize('defense.json')); print(out['w'].get(2, {}).get('MIN'), out['r'][2]['MIN'], out['w'][W + 1]['MIN'], out['r'][W + 1]['MIN'])

@@ -47,7 +47,7 @@ ${d.best.length || d.worst.length > 1 ? sec('calls', 'More of their calls', 'Bes
   }
   const meta = (d, D) => [`${N[d.tm]} 4th down decisions and tendencies`, `How ${d.c} and the ${nick(d.tm)} decide on 4th down in ${D.season}: ${d.clear[0]} of ${d.clear[1]} clear go calls taken, plus formation tells, short yardage and 2-point tries.`];
   let D = null; const has = t => LIVE.includes(t);
-  async function show(el, tm) { if (el.dataset.tm === tm) return; el.dataset.tm = tm; try { D ||= await fetch('teampages.json?v=623dd8fb').then(r => r.json()); el.innerHTML = html(D.teams[tm], D) } catch { el.dataset.tm = ''; if (!el.children.length) el.innerHTML = '<p>This page did not load. Refresh to try again.</p>' } }
+  async function show(el, tm) { if (el.dataset.tm === tm) return; el.dataset.tm = tm; try { D ||= await fetch('teampages.json?v=bc56c0c4').then(r => r.json()); el.innerHTML = html(D.teams[tm], D) } catch { el.dataset.tm = ''; if (!el.children.length) el.innerHTML = '<p>This page did not load. Refresh to try again.</p>' } }
   root.TEAM = { N, SLUG, LIVE, has, show, html, meta, title: t => `${N[t]} 4th down decisions and tendencies` };
   if (typeof module !== 'undefined') module.exports = root.TEAM;
 })(typeof window === 'undefined' ? globalThis : window);
