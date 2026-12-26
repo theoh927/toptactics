@@ -1,0 +1,1 @@
+How clock_plays.json was made and checked, 25 Dec 2026. Working scripts, paths need changing. Order: pc.py, dp2.py, td.py, ld.py, con.py, ldt.js, ldv.py, lt.py. Checks: dpt.js (two-minute drives), ldv.py (late defense), e5.py and e5.js (timeout or 5 yards).
