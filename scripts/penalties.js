@@ -1,7 +1,10 @@
 // Grades what scripts/penalties.py found. Writes penalties.json. The team that was fouled makes the choice
 globalThis.window=globalThis;require('../model.js');require('../engine.js');const fs=require('fs'),P=require('../penalty.js');P.data=JSON.parse(fs.readFileSync('downs.json'));
+const J=f=>JSON.parse(fs.readFileSync(f)),OURS=require('../ours.js'),D={KK:J('kickers.json'),TC:J('teams.json'),DF:J('defense.json'),QB:J('qbs.json'),HW:fs.existsSync('hourly.json')?J('hourly.json'):{}};
 const NOW=JSON.parse(fs.readFileSync('data/penalties.json')),R=[...NOW,...JSON.parse(fs.readFileSync('scripts/penalty_history.json'))],r4=x=>+x.toFixed(4);
-for(const r of R){P.grade(r);r.c=r.k==='p'&&r.by==='off'?r.cd:r.cp;delete r.cp;delete r.cd;delete r.at}
+D.season=NOW[0]?.se;
+// this season uses our number, like every other grade on the site. Past field goals do not have the details it needs
+for(const r of R){if(r.se===D.season){r.a=OURS.inputs({...r,k:'4'},D)}P.grade(r);for(const k of['po','pd','qn','bk','kw','h','rn'])delete r[k];r.c=r.k==='p'&&r.by==='off'?r.cd:r.cp;delete r.cp;delete r.cd;delete r.at}
 // past field goals only need a few fields
 const keep=r=>r.se===NOW[0]?.se?r:Object.fromEntries(['se','id','w','g','tm','op','me','q','t','sd','k','foul','dn','ytg','yl','ch','acc','A','B','best','edge','cost','res'].filter(k=>r[k]!==undefined).map(k=>[k,r[k]]));
 fs.writeFileSync('penalties.json','[\n'+R.map(r=>JSON.stringify(keep(r))).join(',\n')+'\n]');

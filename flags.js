@@ -5,23 +5,13 @@ window.FLAGS = (() => {
   const get = u => fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json() }), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const seg = (id, opts, now, go) => { $(id).querySelectorAll('button').forEach(b => b.remove()); for (const [v, t] of opts) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.ariaPressed = v === now(); b.onclick = () => { go(v); seg(id, opts, now, go) }; $(id).append(b) } };
   const bar = (n, x, k) => `<div class="opt w3"><span>${n}</span><span><i class="${k}" style="width:${Math.max(1, x * 100)}%"></i></span><b>${P1(x)}</b></div>`;
-  const game = (o = {}) => window.ENGINE.game({ spread: 0, total: 45, home: .5, outdoors: true, recv2h: false, pt: 3, dt: 3, ...o });
+  const game = (o = {}) => window.ENGINE.game({ fix: 1, spread: 0, total: 45, home: .5, outdoors: true, recv2h: false, pt: 3, dt: 3, ...o });
   const dd = x => `${['', '1st', '2nd', '3rd', '4th'][x.dn]} & ${x.yl <= x.ytg ? 'goal' : x.ytg} at ${T.spot(x.yl)}`;
   const sp = (x, r) => dd(x).replace(/own (\d+)/, `${r.tm} $1`).replace(/opp\. (\d+)/, `${r.op} $1`);
   const size = e => Math.abs(e) < .01 ? 'Toss-up' : Math.abs(e) < .02 ? 'Close' : '';
   // say it as a change in win chance, so it never gets mixed up with points on the scoreboard
   const lift = (who, name, hi, lo) => `<p>${name} ${Math.abs(hi - lo) < .001 ? 'barely changes' : 'raises'} ${who} chance to win${Math.abs(hi - lo) < .001 ? '' : ` from ${P1(Math.min(hi, lo))} to <b>${P1(Math.max(hi, lo))}</b>`}.${Math.abs(hi - lo) < .01 ? ' That is too close to call it wrong either way.' : ''}</p>`;
   const lab = (e, a, b) => { const k = size(e), n = e > 0 ? a : b; return k ? `${k}, leans ${n.toLowerCase()}` : n };
-
-  /* real ones, with the answer hidden until you pick. Both from Bears against Packers, Christmas Day 2026, priced with that game's spread */
-  function real() {
-    const g = game({ spread: 3.5, total: 47.5, home: 1, recv2h: true }), P = [
-      () => { const s = { q: 3, t: 418, sd: -3, dn: 4, ytg: 5, yl: 8 }, r = PENALTY.fieldgoal(g, s, 4, 0, 0, { dn: 4, ytg: 1, yl: 4 });
-        return ['pn-q', 'pn-a', [['take', 'Take the points off'], ['keep', 'Keep the 3 and tie it']], v => `<p class="big">${lab(r.edge, 'Take them off', 'Keep the 3')}</p><p>${v === 'take' ? 'Same call Chicago made, and the numbers agree.' : 'Chicago took them off, and the numbers agree with the Bears.'}</p>${bar('Take them off', r.take, 'go')}${bar('Keep the 3', r.keep, 'fg')}<p class="gap"><b>What happened:</b> Kyle Monangai got the 1st down. Four plays later, on 4th & goal from the 1, D'Andre Swift scored. Instead of a 10-10 tie, the Bears led 14-10.</p><p class="mut sm gap">One play does not prove it. Before this, teams that took 3 off and still faced 4th down did it 13 times since 2015: 6 touchdowns, 2 field goals and 5 times nothing.</p>`] },
-      () => { const s = { q: 1, t: 211, sd: 6 }, r = PENALTY.touchdown(g, s), k = PENALTY.during(g, s, 15).keep, say = { kick: 'You kicked, and so did Chicago. The numbers lean the other way, but not by much.', two: 'The numbers agree with you, by a little. Chicago kicked.', ko: 'That is not allowed anymore. Since the 2024 kickoff change, a flag on a touchdown has to be used on the try.' };
-        return ['pn-q2', 'pn-a2', [['kick', 'Kick from closer'], ['two', 'Go for 2 from the 1'], ['ko', 'Save it for the kickoff']], v => `<p class="big">${lab(r.edge, 'Go for 2', 'Kick')}</p><p>${say[v]}</p>${bar('Go for 2', r.go, 'go')}${bar('Kick', r.kick, 'fg')}<p class="gap">Going for 2 works ${P0(r.c2)} of the time from the 1, and here it only had to work ${P0((r.kick - r.w0) / (r.w2 - r.w0))} to be the better choice. The shorter kick is good ${P0(r.k)} of the time, but a normal one already goes in about 96%. <b>So the penalty hardly helps a kicker and helps a 2-point try a lot.</b></p><p class="gap"><b>If the old rule still stood,</b> the best choice was to kick the normal extra point and take the 15 yards on the kickoff: ${P1(k)}. ${v === 'ko' ? 'Good instinct, wrong year.' : ''}</p>`] }];
-    for (const f of P) { const [q, a, o, say] = f(); seg(q, o, () => null, v => { $(q).hidden = true; $(a).hidden = false; $(a).innerHTML = say(v) }) }
-  }
 
   /* accept or decline */
   const F = { hold: ['off', 'Holding or pass interference (10)', 10, 0], five: ['off', 'Illegal shift or formation (5)', 5, 0], offs: ['def', 'Offside (5)', 5, 0], dh: ['def', 'Holding (5 and a 1st down)', 5, 1] };
@@ -34,7 +24,7 @@ window.FLAGS = (() => {
     const g = s.gain, did = g < 0 ? `loses ${-g}` : g === 0 ? 'gains nothing' : `gains ${g}`;
     $('pn-ex').innerHTML = `<b>The example:</b> ${T.esc(dd({ dn: s.dn, ytg: s.ytg, yl: s.yl }))}. The play ${did}, but the ${off ? 'offense' : 'defense'} is ${NM[s.f]}. <b>${who} chooses.</b> Change anything below.`;
     $('pn-out').innerHTML = `<p class="mut">${who} chooses. The numbers say</p><p class="big">${lab(e, 'Accept', 'Decline')}</p>${lift(off ? 'the defense\u2019s' : 'the offense\u2019s', e > 0 ? 'Accepting' : 'Declining', w(r.A), w(r.B))}${bar('Accept', w(r.A), 'go')}${bar('Decline', w(r.B), 'fg')}` +
-      `<table class="tb"><tbody><tr><th scope="row">Accept</th><td>${T.cap(dd(r.acc))}</td></tr><tr><th scope="row">Decline</th><td>${T.cap(dd(r.dec))}</td></tr></tbody></table><p class="gap">${why(r, off)}</p>${late() ? '<p class="gap"><b>Rough this late.</b> Clock rules after a penalty matter here, and this does not count them.</p>' : ''}`;
+      `<table class="tb"><tbody><tr><th scope="row">Accept</th><td>${T.cap(dd(r.acc))}</td></tr><tr><th scope="row">Decline</th><td>${T.cap(dd(r.dec))}</td></tr></tbody></table><p class="gap">${why(r, off)}</p>${late() ? '<p class="gap"><b>Rough this late.</b> Under 40 seconds, 10-second runoffs and the clock can decide more than the yards.</p>' : ''}`;
     const lo = Math.max(-10, s.yl - 99), hi = Math.min(20, s.yl - 1), V = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i), R = V.map(v => PENALTY.flag(G, s, v, foul()));
     $('pn-c').replaceChildren(...V.map((v, i) => { const x = R[i], a = x.best === 'accept', b = document.createElement('button'); b.type = 'button'; b.className = (a ? 'go' : 'fg') + (Math.abs(x.edge) < .01 ? ' toss' : '') + (v === s.gain ? ' now' : ''); b.title = b.ariaLabel = `${v < 0 ? 'Loss of ' + -v : 'Gain of ' + v}: ${a ? 'accept' : 'decline'} by ${pts(x.edge)}`; b.onclick = () => { s.gain = v; choice() }; return b }));
     $('pn-cx').innerHTML = `<span>${lo < 0 ? 'Loss of ' + -lo : 'No gain'}</span><span>Gain of ${hi}</span>`;
@@ -42,7 +32,7 @@ window.FLAGS = (() => {
     const clear = V.filter((v, i) => R[i].best === (off ? 'accept' : 'decline') && Math.abs(R[i].edge) >= .02), f = clear.find(v => V.filter(u => u >= v).every(u => clear.includes(u)));
     $('pn-r').textContent = f == null ? 'No gain here makes it a clear call.' : off ? `The defense should clearly accept once the play gained ${f <= 0 ? 'anything' : f + ' or more'}.` : `The offense should clearly decline once the play gained ${f <= 0 ? 'anything' : f + ' or more'}.`;
   }
-  const late = () => (s.q === 2 && s.t <= 120) || (s.q === 4 && s.t <= 300);
+  const late = () => s.q % 2 === 0 && s.t <= 40;
   function why(r, off) {
     if (off && r.dec.dn === 4) { const p = PENALTY.convert(3, r.acc.ytg, r.acc.yl); return `Declining brings up 4th down. Accepting gives the offense another 3rd down, but teams convert only ${P0(p)} from that far. It also costs them ${r.acc.yl - r.dec.yl} yards of field position.` }
     if (off) return r.dec.dn === 1 ? 'The play got a first down, so the defense gives that up by declining.' : `Declining moves on to the next down. Accepting replays this one from ${r.acc.yl - r.dec.yl} yards farther back.`;
@@ -63,40 +53,109 @@ window.FLAGS = (() => {
   function points() {
     k.ytg = Math.min(k.ytg, k.yl); ksets.forEach(f => f()); const G = game(), [, y, first, ko, nm] = FF[k.f], r = PENALTY.fieldgoal(G, k, y, first, ko), one = r.acc.dn === 1;
     $('pf-ex').innerHTML = `<b>The example:</b> a ${k.yl + 18}-yard field goal is good on ${T.esc(dd(k))}, but the defense is ${nm}. <b>The offense chooses.</b> Change anything below.`;
-    $('pf-out').innerHTML = `<p class="mut">The numbers say</p><p class="big">${lab(r.edge, 'Take them off', 'Keep the 3')}</p>${lift('their', r.edge > 0 ? 'Taking the 3 off' : 'Keeping the 3', r.take, r.keep)}${bar('Take them off', r.take, 'go')}${bar('Keep the 3', r.keep, 'fg')}<table class="tb"><tbody><tr><th scope="row">Take them off</th><td>${T.cap(dd(r.acc))}</td></tr><tr><th scope="row">Keep the 3</th><td>${T.cap(T.sc(k.sd + 3))}, kicking off${ko ? ' from midfield' : ''}</td></tr></tbody></table><p class="gap">${one ? 'A new 1st down this close scores a touchdown often enough to risk the 3, and another field goal is usually still there if it stalls.' : 'It is still 4th down, so they can go for it or just kick again from closer. It only pays if going for it is worth the risk.'}</p>${lateK() ? '<p class="gap"><b>Rough this late.</b> With little time left, the clock matters more than this counts.</p>' : ''}`;
+    $('pf-out').innerHTML = `<p class="mut">The numbers say</p><p class="big">${lab(r.edge, 'Take them off', 'Keep the 3')}</p>${lift('their', r.edge > 0 ? 'Taking the 3 off' : 'Keeping the 3', r.take, r.keep)}${bar('Take them off', r.take, 'go')}${bar('Keep the 3', r.keep, 'fg')}<table class="tb"><tbody><tr><th scope="row">Take them off</th><td>${T.cap(dd(r.acc))}</td></tr><tr><th scope="row">Keep the 3</th><td>${T.cap(T.sc(k.sd + 3))}, kicking off${ko ? ' from midfield' : ''}</td></tr></tbody></table><p class="gap">${one ? 'A new 1st down this close scores a touchdown often enough to risk the 3, and another field goal is usually still there if it stalls.' : 'It is still 4th down, so they can go for it or just kick again from closer. It only pays if going for it is worth the risk.'}</p>${lateK() ? '<p class="gap"><b>Rough this late.</b> Under 40 seconds, the clock can decide more than the yards.</p>' : ''}`;
     $('pf-st').hidden = !!first; if (first) return;
     const V = Array.from({ length: Math.min(15, k.yl) }, (_, i) => i + 1), R = V.map(v => PENALTY.fieldgoal(G, { ...k, ytg: v }, y, first, ko));
     $('pf-c').replaceChildren(...V.map((v, i) => { const x = R[i], a = x.edge > 0, b = document.createElement('button'); b.type = 'button'; b.className = (a ? 'go' : 'fg') + (Math.abs(x.edge) < .01 ? ' toss' : '') + (v === k.ytg ? ' now' : ''); b.title = b.ariaLabel = `4th & ${v}: ${a ? 'take them off' : 'keep the 3'} by ${pts(x.edge)}`; b.onclick = () => { k.ytg = v; points() }; return b }));
     $('pf-cx').innerHTML = `<span>4th & 1</span><span>4th & ${V.at(-1)}</span>`; const n = R.filter(x => x.edge >= .02).length, seq = R.findIndex(x => x.edge < .02);
     $('pf-r').textContent = !n ? 'No distance here makes it a clear call to take them off.' : seq < 0 ? 'Taking them off is the clear call at every distance here.' : seq ? `Taking them off is the clear call on 4th & ${seq === 1 ? '1' : '1 to ' + seq}.` : '';
   }
-  const lateK = () => (k.q === 2 && k.t <= 120) || (k.q === 4 && k.t <= 300);
+  const lateK = () => k.q % 2 === 0 && k.t <= 40;
 
-  /* this season */
-  let open = false;
+  /* real choices: the decision of the week, plays to call, where coaches and the numbers split, the costliest, and every coach */
+  const NM1 = r => (window.TEAM?.N[r] || r).split(' ').pop(), the = t => 'the ' + NM1(t), The = t => 'The ' + NM1(t);
+  const wk = r => r.w > 18 || (r.se < 2021 && r.w > 17) ? 'Playoffs' : 'Week ' + r.w, mine = r => r.k === 'p' && r.by === 'off' ? -r.sd : r.sd;
+  const OPT = { p: ['Accept', 'Decline'], f: ['Take them off', 'Keep the 3'], x: ['Go for 2', 'Keep the point'], t: ['Go for 2', 'Kick'] }, YES = { p: 'accept', f: 'take', x: 'take', t: 'two' };
+  const ING = { p: ['Accepting', 'Declining'], f: ['Taking them off', 'Keeping the 3'], x: ['Going for 2', 'Keeping the point'], t: ['Going for 2', 'Kicking'] };
+  const yes = r => r.ch === YES[r.k], better = r => r.best === YES[r.k];
+  const low = s => s.replace(/^(Offensive|Defensive) /, '').toLowerCase();
+  // what each choice leads to
+  const leads = r => r.k === 'p' ? [sp(r.acc, r), r.dec ? sp(r.dec, r) : 'the touchdown stands'] : r.k === 'f' ? [sp(r.acc, r), `${T.sc(r.sd + 3)}, kicking off`] : r.k === 'x' ? ['a 2-point try from the 1', `${T.sc(r.sd + 1)}, kicking off with the penalty yards`] : ['a 2-point try from the 1', 'an extra point from about the 7'];
+  function story(r) {
+    const g = r.gain, on = r.k === 'p' && r.by === 'off' ? r.tm : r.op, flag = `${The(on)} are flagged for ${low(r.foul)}`;
+    if (r.k === 'p') return `${The(r.tm)} have ${sp(r, r)}. The play ${g < 0 ? 'loses ' + -g : g ? 'gains ' + g : 'gains nothing'}, and ${flag[0].toLowerCase() + flag.slice(1)}. ${The(r.me)} choose.`;
+    if (r.k === 'f') return `${The(r.tm)} make a ${r.yl + 18}-yard field goal on ${sp(r, r)}, but ${flag[0].toLowerCase() + flag.slice(1)}.`;
+    return r.k === 'x' ? `${The(r.tm)} make the extra point, but ${flag[0].toLowerCase() + flag.slice(1)}.` : `${The(r.tm)} score a touchdown, and ${flag[0].toLowerCase() + flag.slice(1)}. It has to be used on the try.`;
+  }
+  const ask = r => ({ p: 'Accept it or decline it?', f: 'Take the 3 off the board, or keep it?', x: 'Take the point off and go for 2, or keep it?', t: 'Kick from closer, or go for 2 from the 1?' })[r.k];
+  const DID1 = { accept: 'accepted', decline: 'declined', two: 'went for 2', kick: 'kicked' }, did = r => DID1[r.ch] || (r.k === 'f' ? r.ch === 'take' ? 'took the points off' : 'kept the 3' : r.ch === 'take' ? 'went for 2' : 'kept the point');
+  const meta = r => `${wk(r)}, ${T.esc(r.g)}. ${T.mmss(r.t)} left in Q${r.q}, ${T.esc(NM1(r.me))} ${T.sc(mine(r))}`;
+  const verdict = r => r.cost >= .02 ? 'We disagree' : r.cost >= .01 ? 'We would lean the other way' : r.edge < .01 ? 'A toss-up' : 'We agree';
+  // why the numbers lean that way, in a sentence
+  function because(r) {
+    if (r.k === 'p') return why(r, r.by === 'off');
+    if (r.k === 'f') return r.acc.dn === 1 ? 'A new 1st down this close scores a touchdown often enough to risk the 3.' : `It is still 4th down, so it comes down to how short it is. ${r.acc.ytg <= 2 ? 'From this close, teams usually get it, and the same field goal is there if they would rather kick again.' : 'From this far, giving up a sure 3 is a real risk.'}`;
+    return 'Going for 2 from the 1 works about 57% of the time for an average team.';
+  }
+  function next(r) {
+    const dr = { Punt: 'a punt', Touchdown: 'a touchdown', 'Field goal': 'a field goal', 'Missed field goal': 'a missed field goal', Turnover: 'a turnover', 'Turnover on downs': 'a stop on 4th down', 'End of half': 'the end of the half', 'Opp touchdown': 'a touchdown for the other team', Safety: 'a safety' }[r.dr || r.res];
+    if (r.k === 't' || r.k === 'x') return r.ok == null ? '' : `<p class="gap"><b>What happened next:</b> ${r.ch === 'kick' || r.ch === 'keep' ? 'the kick was' : 'the 2-point try was'} ${r.ok ? 'good' : 'no good'}.</p>`;
+    if (r.k === 'f' && r.ch === 'keep') return '';
+    return dr || r.nx ? `<p class="gap"><b>What happened next:</b> ${dr ? `the drive ended in ${dr}. ` : ''}${r.nx ? `<span class="mut">Next play: ${T.esc(r.nx)}</span>` : ''}</p>` : '';
+  }
+  // the whole decision: options, what they did, what the numbers say, what came next
+  function full(r, me) {
+    const [a, b] = leads(r), [x, y] = OPT[r.k], Y = better(r), k = r.cost;
+    return `<p class="big">${me ? me === r.best ? 'The numbers agree with you' : r.edge < .01 ? 'A toss-up, either is fine' : 'The numbers go the other way' : `${T.esc(NM1(r.me))} ${did(r)}. ${verdict(r)}`}</p>` + (me ? `<p>${T.esc(The(r.me))} ${did(r)}.</p>` : '') +
+      `<table class="tb dz"><tbody><tr class="${Y ? 'dw' : ''}"><th scope="row">${x}<span class="mut sm">${T.esc(a)}</span></th><td>${P1(r.A)}</td></tr><tr class="${Y ? '' : 'dw'}"><th scope="row">${y}<span class="mut sm">${T.esc(b)}</span></th><td>${P1(r.B)}</td></tr></tbody></table><p class="mut sm">${T.esc(The(r.me))}' chance to win after each choice.</p>` +
+      `<p class="gap">${r.edge < .01 ? 'Too close to call it wrong either way.' : `${ING[r.k][Y ? 0 : 1]} is better by ${pts(r.edge)}%.`} ${because(r)}</p>` + next(r) +
+      `<p class="gap lk"><button type="button" class="ln" data-gm="${r.se === yr0 ? r.w + '|' + T.esc(r.tm) : ''}" ${r.se === yr0 ? '' : 'hidden'}>See the ${T.esc(NM1(r.tm))}' 4th downs in this game</button> <a href="${window.TEAM?.has(r.me) ? '/teams/' + TEAM.SLUG[r.me] : '/teams/'}">${window.TEAM?.has(r.me) ? T.esc(NM1(r.me)) + ' team page' : 'All teams'}</a></p>`;
+  }
+  let yr0 = 0;
+  const srt = a => [...a].sort((x, y) => y.cost - x.cost || y.edge - x.edge);
+  // obvious ones teach nothing: a flag that gives up a first down, or a field goal traded for a new set of downs
+  const easy = r => r.k === 'p' ? r.dec?.dn === 1 && r.by === 'off' || r.edge >= .03 && !r.cost : r.k === 'f' && r.acc.dn === 1;
+  // points on the board first, then the costliest mistake, then the closest call in a one-score game
+  function best(w, S) {
+    const z = S.filter(r => r.w === w && !easy(r)), pt = z.filter(r => r.k !== 'p' && r.edge >= .01 && Math.abs(r.sd) <= 16).sort((a, b) => (b.k === 'f') - (a.k === 'f') || b.edge - a.edge)[0];
+    if (pt) return pt; const bad = srt(z)[0]; if (bad && bad.cost >= .01) return bad;
+    return z.filter(r => Math.abs(r.sd) <= 8 && r.q >= 3).sort((a, b) => a.edge - b.edge)[0] || bad;
+  }
+  let lead = null;
+  function week(S) {
+    const W = [...new Set(S.map(r => r.w))].sort((a, b) => b - a), sel = $('pd-w'), draw = w => { lead = best(w, S); $('pd-lead').innerHTML = lead ? `<p class="mut">${meta(lead)}</p><h3>${ask(lead)}</h3><p>${T.esc(story(lead))}</p>${full(lead)}` : '<p>No close decisions this week yet.</p>' };
+    sel.innerHTML = W.map(w => `<option value="${w}">Week ${w}${w === W[0] ? ', this week' : ''}</option>`).join(''); sel.onchange = () => draw(+sel.value); draw(W[0]);
+  }
+  /* you make the call: choices coaches split on, newest week first */
+  const hs = x => { let h = 7; for (const c of x) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h };
+  function quiz(S) {
+    const pool = S.filter(r => r !== lead && !easy(r) && Math.abs(r.sd) <= 14 && (r.k !== 'p' || r.edge >= .003 && (r.dec?.dn === 4 || r.cost >= .003 || r.by === 'def' && r.gain >= 4 && r.dec?.dn > 1 && r.acc.dn === r.dn))).sort((a, b) => b.w - a.w || (b.k !== 'p') - (a.k !== 'p') || hs(a.id) - hs(b.id));
+    let i = 0, n = 0, hit = 0; const Q = $('pq-c');
+    const draw = () => { const r = pool[i % pool.length]; Q.innerHTML = `<p class="mut">${meta(r)}</p><h3>${ask(r)}</h3><p>${T.esc(story(r))}</p><div class="seg gap" id="pq-b"></div><div id="pq-a" aria-live="polite"></div>`;
+      const O = OPT[r.k], [a, b] = leads(r), all = [[YES[r.k], O[0], a], [{ p: 'decline', f: 'keep', x: 'keep', t: 'kick' }[r.k], O[1], b]];
+      for (const [v, t, l] of all) { const e = document.createElement('button'); e.type = 'button'; e.innerHTML = `<b>${t}</b><span>${T.esc(l)}</span>`; e.onclick = () => { n++; if (v === r.best || r.edge < .01) hit++; $('pq-b').hidden = true; $('pq-a').innerHTML = full(r, v) + `<p class="gap"><button type="button" class="pri" id="pq-n">Next flag</button> <span class="mut">You are ${hit} of ${n}</span></p>`; $('pq-n').onclick = () => { i++; draw(); $('pq-h').scrollIntoView({ block: 'start' }) } }; $('pq-b').append(e) } };
+    if (pool.length) draw(); else Q.innerHTML = '<p>Real plays will show up here once the season starts.</p>';
+  }
+  /* where coaches and the numbers split */
+  function splits(S, K) {
+    const pair = (n, a, b) => `<div class="opt w3"><span>Coaches</span><span><i class="t2" style="width:${a / n * 100}%"></i></span><b>${P0(a / n)}</b></div><div class="opt w3"><span>Numbers</span><span><i class="go" style="width:${b / n * 100}%"></i></span><b>${P0(b / n)}</b></div>`;
+    const c = (t, q, x, foot) => `<div class="pq"><h3>${t}</h3><p>${q}</p>${pair(x.length, x.filter(yes).length, x.filter(better).length)}<p class="mut sm">${foot}</p></div>`;
+    const f4 = K.filter(r => r.acc.dn === 4), sh = f4.filter(r => r.acc.ytg <= 2), d4 = S.filter(r => r.k === 'p' && r.by === 'off' && r.dec?.dn === 4), avg = a => (a.reduce((x, r) => x + r.edge, 0) / a.length * 100).toFixed(1);
+    $('pd-s').innerHTML = c('The kick is good, but there is a flag. Take the 3 off for another try on 4th down?', `How often teams took the points off when it would still be 4th down.`, f4, `${f4.length} choices since 2015. On 4th & 1 or 2 the numbers say take them off ${sh.filter(better).length} of ${sh.length} times. Teams did it ${sh.filter(yes).length} times. Priced with today's kickoff rules, which make keeping the 3 a little less valuable than it was before 2024.`) +
+      c('They were stopped on 3rd down, with a flag. Push them back for another 3rd down?', 'How often defenses accepted instead of bringing up 4th down.', d4, `${d4.length} choices this season. The two options are only ${avg(d4)}% apart on average, so most of these are close.`) ;
+  }
+  const row = r => `<li><details><summary><b>${T.esc(NM1(r.me))} ${did(r)}</b> <b class="bad">−${pts(r.cost)}%</b><span class="mut">${T.esc(r.foul)}. ${r.se === yr0 ? '' : r.se + ', '}${meta(r)}</span></summary><p class="gap">${T.esc(story(r))}</p>${full(r)}</details></li>`;
   function season() {
-    const yr = Math.max(...L.map(r => r.se)), S = L.filter(r => r.se === yr), p = S.filter(r => r.k === 'p'), t = S.filter(r => r.k === 't'), K = L.filter(r => r.k === 'f'), two = t.filter(r => r.ch === 'two').length, D = p.filter(r => r.by === 'off'), O = S.filter(r => r.k !== 'p' || r.by === 'def'), pt = O.filter(r => r.k !== 'p'), n = (a, x) => a.filter(r => r.cost >= x).length, srt = a => [...a].sort((x, y) => y.cost - x.cost), avg = a => a.reduce((x, r) => x + r.edge, 0) / a.length;
-    $('pn-h').innerHTML = `<b>Teams rarely get this wrong.</b> Of ${S.length} penalty choices we could grade this season, only ${n(S, .02)} cost a team 2% or more of its chance to win. The biggest:`;
-    $('pn-hd').textContent = `${D.length} choices. ${n(D, .02) || 'None'} cost 2% or more of their win chance, ${n(D, .01) || 'none'} cost 1% or more. The usual mistake is declining to bring up the next down and giving away field position.`;
-    $('pn-ho').textContent = `${O.length} choices, ${pt.length} of them with points on the board. ${n(O, .02) || 'None'} cost 2% or more of their win chance, ${n(O, .01) || 'none'} cost 1% or more. Their costliest were ${srt(O).slice(0, 5).filter(r => r.k !== 'p').length >= 3 ? 'mostly ' : 'partly '}about points on the board.`;
-    const what = (r, dd = x => sp(x, r)) => r.k === 't' ? [r.ch === 'two' ? 'went for 2' : 'kicked instead of going for 2', `${r.foul} on ${r.op} on the touchdown`] : r.k === 'x' ? [r.ch === 'take' ? 'took a good extra point off' : 'kept the extra point', `${r.foul} on ${r.op} during a good extra point`] : [r.ch === 'take' ? 'took 3 points off' : 'kept the 3', `${r.foul} on ${r.op} during a made ${r.yl + 18}-yard field goal, ${dd(r)}`];
-    const pick = (r, dd = x => sp(x, r)) => r.k === 'f' ? `<span class="mut">Taking them off meant ${dd(r.acc)}. ${r.ch === 'take' ? `That drive: ${T.esc(({ 'Turnover on downs': 'stopped on 4th down' })[r.res] || String(r.res).toLowerCase())}.` : ''}</span>` : `<span class="mut">${r.best === 'two' || r.best === 'take' ? 'Going for 2 from the 1' : r.k === 't' ? 'Kicking' : 'Keeping the point'} was better.${r.ok == null ? '' : r.ok ? ' It worked anyway.' : ' It failed.'}</span>`;
-    const row = r => { const dd = x => sp(x, r); if (r.k !== 'p') { const [a, b] = what(r); return `<li><b>${T.esc(r.me)} ${a}</b> <b class="bad">−${pts(r.cost)}% win chance</b><br>${T.esc(b)}. ${r.se === yr ? '' : r.se + ', '}${r.w > 18 || (r.se < 2021 && r.w > 17) ? 'Playoffs' : (r.se === yr ? 'Week ' : 'week ') + r.w}, ${T.esc(r.g)}, ${T.mmss(r.t)} left in Q${r.q}, ${T.sc(r.sd)}${r.k === 'f' ? ' before the kick' : ' after the touchdown'}.<br>${pick(r)}</li>` }
-      const did = r.ch === 'accept' ? 'Accepted' : 'Declined'; return `<li><b>${T.esc(r.me)} ${did.toLowerCase()}</b> <b class="bad">−${pts(r.cost)}% win chance</b><br>${T.esc(r.foul)} on ${T.esc(r.by === 'off' ? r.tm : r.op)}, ${dd(r)}. Week ${r.w}, ${T.esc(r.g)}, ${T.mmss(r.t)} left in Q${r.q}, ${r.by === 'off' ? T.sc(-r.sd) : T.sc(r.sd)}.<br><span class="mut">${did === 'Declined' ? 'They took' : 'They gave up'} ${dd(r.dec)}. ${did === 'Declined' ? 'Accepting made it' : 'They took'} ${dd(r.acc)}.</span></li>` };
-    $('pn-top').innerHTML = srt(S).slice(0, 3).map(row).join('');
-    $('pn-l').innerHTML = srt(D).filter(r => r.cost >= .01).map(row).join(''); $('pn-lo').innerHTML = srt(O).filter(r => r.cost >= .002).slice(0, 8).map(row).join('');
+    const yr = yr0 = Math.max(...L.map(r => r.se)), S = L.filter(r => r.se === yr), p = S.filter(r => r.k === 'p'), t = S.filter(r => r.k === 't'), K = L.filter(r => r.k === 'f'), two = t.filter(r => r.ch === 'two').length, n = (a, x) => a.filter(r => r.cost >= x).length, avg = a => a.reduce((x, r) => x + r.edge, 0) / a.length;
+    week(S); quiz(S); splits(S, K);
+    $('pn-h').innerHTML = `We graded ${S.length} choices this season. ${n(S, .01)} gave up 1% or more of the team's chance to win, and ${n(S, .02)} gave up 2% or more. Tap one to see it.`;
+    const top = srt(S).filter(r => r.cost >= .008); $('pn-top').innerHTML = top.slice(0, 5).map(row).join(''); $('pn-l').innerHTML = top.slice(5).map(row).join('');
+    // every coach, in team order. Not a ranking: one choice can be most of a season
+    const C = {}; for (const r of S) (C[r.me] ??= { c: {}, a: [] }).a.push(r), C[r.me].c[r.c] = (C[r.me].c[r.c] || 0) + 1;
+    const force = a => a.filter(r => r.k === 'p' && r.by === 'off' && r.dec?.dn === 4);
+    $('pd-c').innerHTML = `<table class="tb"><thead><tr><th scope="col">Coach</th><th scope="col">Good calls or toss-ups</th><th scope="col">Pushed them back on 3rd down</th></tr></thead><tbody>${Object.entries(C).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => { const f = force(v.a), g = v.a.filter(r => r.cost < .01).length; return `<tr><th scope="row">${T.esc(k)}<span class="mut sm">${T.esc(Object.entries(v.c).sort((a, b) => b[1] - a[1])[0][0])}</span></th><td>${g} of ${v.a.length}</td><td>${f.length ? `${f.filter(yes).length} of ${f.length}` : 'No chances'}</td></tr>` }).join('')}</tbody></table>`;
     const tk = K.filter(r => r.ch === 'take'), one = K.filter(r => r.acc.dn === 1), four = K.filter(r => r.acc.dn === 4), res = x => tk.filter(r => r.res === x).length, td = res('Touchdown'), fg = res('Field goal'), kept = four.filter(r => r.ch === 'keep');
     $('pf-h').innerHTML = `<b>What teams have done.</b> Since 2015 we could grade ${K.length} of these. Teams took the points off ${tk.length} times and kept them ${K.length - tk.length} times. After taking them off, they scored a touchdown ${P0(td / tk.length)} of the time (${td}), another field goal ${P0(fg / tk.length)} (${fg}) and nothing ${P0((tk.length - td - fg) / tk.length)} (${tk.length - td - fg}).`;
     $('pf-h2').innerHTML = `<b>These matter more than usual.</b> The gap between the two choices averages ${(avg(K) * 100).toFixed(1)}% of win chance here, against ${(avg(p) * 100).toFixed(1)}% for an ordinary accept or decline. When the flag gave a new 1st down, teams took it ${one.filter(r => r.ch === 'take').length} of ${one.length} times. When it was still 4th down, they kept the 3 in ${kept.length} of ${four.length}, and ${n(kept, .02)} of those cost 2% or more of their win chance.`;
-    $('pf-l').innerHTML = srt(K).filter(r => r.cost >= .005).map(row).join('');
+    $('pf-l').innerHTML = srt(K).filter(r => r.cost >= .01).map(row).join('');
     $('pt-l').innerHTML = `<b>This season:</b> a personal foul on a touchdown set this up ${t.length} times. Teams kicked ${t.length - two} times and went for 2 ${[, 'once', 'twice'][two] || two + ' times'}. Going for 2 was better in ${t.filter(r => r.best === 'two').length} of the ${t.length}, mostly by under 1%.`;
     $('pt-ls').innerHTML = [...t].reverse().map(r => `<li><b>${T.esc(r.me)} ${r.ch === 'two' ? 'went for 2' : 'kicked'}</b>, ${r.ok ? 'good' : 'no good'}. Week ${r.w}, ${T.esc(r.g)}, ${T.sc(r.sd)} after the touchdown, Q${r.q}. <span class="mut">${r.best === 'two' ? 'Going for 2' : 'Kicking'} was better by ${pts(r.edge)}% win chance.</span></li>`).join('');
+    $('penalties').addEventListener('click', e => { const b = e.target.closest?.('[data-gm]'); if (b) { const [w, tm] = b.dataset.gm.split('|'); T.game?.(w, tm) } });
   }
   async function init(t) {
     T = t; $ = t.$; PENALTY.data = await get('downs.json');
     const slide = (id, st, key, fn, f) => { const e = $(id), o = $(id + '-o'), set = () => { e.value = st[key]; o.textContent = f(st[key]) }; e.oninput = () => { st[key] = +e.value; set(); fn() }; set(); return set };
     const TABS = [['td', 'A touchdown'], ['fg', 'A made field goal'], ['any', 'Any other play']]; let tab = 'fg'; const showTab = v => { tab = v; for (const [k] of TABS) $('pc-' + k).hidden = k !== v }; const draw = () => { seg('pc-t', TABS, () => tab, showTab); showTab(tab) }; draw(); goTab = v => { tab = v; draw() }; if (want) { const v = want; want = null; go(v) }
-    real();
     const c = () => choice(), Q = [1, 2, 3, 4].map(x => [x, x]), gain = v => v < 0 ? 'Loss of ' + -v : v === 0 ? 'No gain' : v;
     const fouls = () => { const by = F[s.f][0]; $('pn-f').innerHTML = Object.entries(F).filter(([, v]) => v[0] === by).map(([i, v]) => `<option value="${i}">${v[1]}</option>`).join(''); $('pn-f').value = s.f };
     seg('pn-w', [['off', 'Defense chooses'], ['def', 'Offense chooses']], () => F[s.f][0], v => { if (v === F[s.f][0]) return; LAST[F[s.f][0]] = s.f; s.f = LAST[v]; fouls(); c() }); fouls(); $('pn-f').onchange = e => { s.f = e.target.value; c() };
@@ -117,7 +176,7 @@ window.FLAGS = (() => {
     b.innerHTML = `<b>${T.esc(r.me)}: ${T.esc(FL[r.k](r))}</b><span class="r ${r.late || (r.cost < .02 && r.edge < .02) ? '' : r.cost >= .02 ? 'bad' : 'good'}">${tag}</span><span class="mut">${T.esc(r.g)}. ${T.esc(T.cap(T.sc(sd)))}, ${T.mmss(r.t)} left in Q${r.q}</span><span class="r mut">Penalty</span>`;
     const sp = (x, tm) => T.esc(dd(x).replace(/own (\d+)/, `${r.tm} $1`).replace(/opp\. (\d+)/, `${r.op} $1`)), sit = r.k === 'p' ? `${sp(r)}. The play ${r.gain < 0 ? 'lost ' + -r.gain : r.gain ? 'gained ' + r.gain : 'gained nothing'}.` : r.k === 'f' ? `${sp(r)}. The ${r.yl + 18}-yard field goal was good.` : r.k === 'x' ? 'The extra point was good.' : 'The touchdown counted.';
     const opt = r.k === 'p' ? `Accepting meant ${sp(r.acc)}. Declining meant ${r.dec ? sp(r.dec) : 'the touchdown stands'}.` : r.k === 'f' ? `Taking them off meant ${sp(r.acc)}. Keeping them meant ${T.sc(r.sd + 3)}.` : r.k === 'x' ? 'Taking the point off meant going for 2 from the 1.' : 'They could kick from about the 7 or go for 2 from the 1.';
-    d.className = 'lp'; d.hidden = !open; d.innerHTML = `<p>${sit} ${T.esc(r.foul)} on ${T.esc(r.k === 'p' && r.by === 'off' ? r.tm : r.op)}. ${opt}</p>` + (r.late ? '<p class="gap">This late, clock rules after a penalty decide too much for us to grade it yet.</p>' : `${bar(N[0], r.A, 'go')}${bar(N[1], r.B, 'fg')}<p class="gap">${{ accept: 'Accepting', decline: 'Declining', two: 'Going for 2', kick: 'Kicking', take: r.k === 'f' ? 'Taking them off' : 'Going for 2', keep: r.k === 'f' ? 'Keeping the 3' : 'Keeping the point' }[r.best]} gave them the better chance to win${r.edge < .02 ? ', but not by enough to call it wrong' : ''}.</p>`) + '<p class="gap"><a href="/penalties">Try your own on the penalties page</a></p>';
+    d.className = 'lp'; d.hidden = !open; d.innerHTML = `<p>${sit} ${T.esc(r.foul)} on ${T.esc(r.k === 'p' && r.by === 'off' ? r.tm : r.op)}. ${opt}</p>` + (r.late ? '<p class="gap">We do not grade flags in the last 40 seconds of a half. Runoffs and the clock can decide more than the yards.</p>' : `${bar(N[0], r.A, 'go')}${bar(N[1], r.B, 'fg')}<p class="gap">${{ accept: 'Accepting', decline: 'Declining', two: 'Going for 2', kick: 'Kicking', take: r.k === 'f' ? 'Taking them off' : 'Going for 2', keep: r.k === 'f' ? 'Keeping the 3' : 'Keeping the point' }[r.best]} gave them the better chance to win${r.edge < .02 ? ', but not by enough to call it wrong' : ''}.</p>`) + '<p class="gap"><a href="/penalties">More penalty decisions</a></p>';
     b.onclick = () => { d.hidden = !d.hidden; b.ariaExpanded = !d.hidden; toggle(r.id, !d.hidden) }; box.append(b, d); return box;
   }
   // links from the front page open the right calculator
