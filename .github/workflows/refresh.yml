@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  issues: write
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -51,5 +52,17 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add weeks coaches.json season.json context.json plays.bin spots.json otgames.json league.json kickers.json teams.json defense.json qbs.json accuracy.json hourly.json ours.json penalties.json teampages.json views.json app.js team.js sitemap.xml '*.html' teams learn
+          git add status.json held.json weeks coaches.json season.json context.json plays.bin spots.json otgames.json league.json kickers.json teams.json defense.json qbs.json accuracy.json hourly.json ours.json penalties.json teampages.json views.json app.js team.js sitemap.xml '*.html' teams learn
           git diff --cached --quiet || (git commit -m "Refresh season data" && git pull --rebase && git push)
+      - name: Tell Theo about anything that needs a look
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          H=$(python -c "import json; print('; '.join(h['game']+', week '+str(h['week'])+' ('+', '.join(h['why'])+')' for h in json.load(open('held.json'))))")
+          [ -z "$H" ] || scripts/alert.sh "A game is being left out" "These do not match ESPN, so they are off the site until they do. Everything else is up to date. $H"
+          V=$(node scripts/review.js)
+          [ -z "$V" ] || scripts/alert.sh "Coaches and our model disagree" "Nothing is broken. These are spots where nearly every coach does the opposite of what we say, so they are worth a look: $V"
+      - name: Tell Theo the update failed
+        if: failure()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          scripts/alert.sh "The morning update did not finish" "The site is still up, on its last good numbers. What went wrong is here: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"

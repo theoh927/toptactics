@@ -29,4 +29,6 @@ for(const x of L){const t=plain(x.b),d=t.length>155?t.slice(0,t.lastIndexOf(' ',
 for(const tm of TEAM.LIVE){const d=TP.teams[tm];page(`teams/${TEAM.SLUG[tm]}.html`,'/teams/'+TEAM.SLUG[tm],TEAM.meta(d,TP),'team',`<section id="team" data-tm="${tm}" hidden>${TEAM.html(d,TP)}</section>`)}
 page('404.html','/404',['Page not found','That page does not exist.'],'x404','<section id="x404" hidden><h2>That page is not here</h2><p class="gap">It may have moved. Try <a href="/calls">this season\'s calls</a>, the <a href="/fourth-down">4th down calculator</a> or <a href="/learn/">the lessons</a>.</p></section>',false);
 fs.writeFileSync('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(u=>`<url><loc>${SITE+u}</loc></url>`).join('\n')+'\n</urlset>\n');
+// open pages compare this with the one they started on, so nobody keeps looking at old numbers
+{const s=JSON.parse(fs.readFileSync('status.json')),b=crypto.createHash('md5').update(fs.readFileSync('index.html')).update(APP).update(ver('season.json')+ver('accuracy.json')).digest('hex').slice(0,8);if(s.build!==b)fs.writeFileSync('status.json',JSON.stringify({...s,build:b})+'\n')}
 console.log('pages',urls.length,'lessons',L.length,'teams',TEAM.LIVE.length);

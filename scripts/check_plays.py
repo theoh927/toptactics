@@ -1,5 +1,6 @@
 # Every morning, before anything is graded: does our play-by-play match ESPN's box scores, game by game?
-# Any difference stops the update, so the site keeps yesterday's numbers. If a difference was looked at and is fine, list it in check_ok.json.
+# A game that differs is left out until it matches, and the rest of the site updates as usual. More than 3 at once means something bigger is wrong, so the whole update waits.
+# If a difference was looked at and is fine, list it in check_ok.json.
 # If ESPN cannot be reached the update goes ahead, with a warning, because that says nothing about our data.
 import json, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -51,7 +52,12 @@ for k in both:
         if a != b and f'{k}|{n}|{a}|{b}' not in ok: bad.append(f'{k}|{n}|{a}|{b}')
 late = sorted({k.rsplit('|', 1)[0] for k in them if k not in us})
 if late: print('Finished on ESPN, not in our data yet:', ', '.join(late))
-if len(both) < .8 * len(us): bad.append(f'only {len(both)} of our {len(us)} team games were found on ESPN')
-if bad:
-    print('::error::Update held. Our plays and ESPN disagree (ours, then ESPN): ' + '; '.join(bad[:12])); sys.exit(1)
-print(f'plays match ESPN: {len(both) // 2} games, {len(NAMES)} numbers for each team')
+games = sorted({b.rsplit('|', 4)[0] for b in bad}); held = []
+if len(both) < .8 * len(us) or len(games) > 3:
+    print(f'::error::Update held, the site stays on its last good numbers. {len(both)} of our {len(us)} team games were found on ESPN and {len(games)} games disagree (ours, then ESPN): ' + '; '.join(bad[:12])); sys.exit(1)
+if games:  # leave out only those games, everything else is updated
+    d = pd.read_csv(P, dtype=str, keep_default_na=False); k = d.season_type.where(d.season_type == 'REG', 'POST') + '|' + d.away_team.map(fix) + '|' + d.home_team.map(fix); d[~k.isin(games)].to_csv(P, index=False)
+    held = [dict(game=g.split('|')[1] + ' at ' + g.split('|')[2], week=int(d[k == g].week.iloc[0]), why=['{2}, {3}: we have {4}, ESPN has {5}'.format(*(['', ''] + b.split('|')[3:])) for b in bad if b.startswith(g + '|')]) for g in games]
+    print('::warning::Left out until they match ESPN: ' + '; '.join(h['game'] + ' (' + ', '.join(h['why']) + ')' for h in held))
+json.dump(held, open('held.json', 'w'))
+print(f'plays match ESPN: {len(both) // 2 - len(games)} of {len(both) // 2} games, {len(NAMES)} numbers for each team')

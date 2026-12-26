@@ -1,0 +1,30 @@
+name: Check a change
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:  # started by hand: sends Theo a test alert
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: |
+          for f in *.js; do node --check $f; done
+          python3 -c "import json,glob; [json.load(open(f)) for f in glob.glob('*.json')+glob.glob('weeks/*.json')]"
+          node scripts/check_model.js
+      - name: Tell Theo
+        if: failure()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          scripts/alert.sh "A change to the site failed its checks" "A change went live that fails our own checks and needs fixing now. Details: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      - name: Send a test alert
+        if: github.event_name == 'workflow_dispatch'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          scripts/alert.sh "Test alert from Top Tactics" "This is only a test. Nothing is wrong. If this reached your email, real alerts will too."

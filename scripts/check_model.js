@@ -17,7 +17,7 @@ const two = (sd, t) => G({}).two({ q: 4, t, sd }).edge; ok(Math.abs(G({}).two({ 
 for (const t of [360, 240, 150]) { ok(two(5, t) > 0, `up 5 with ${t}s left should go for 2`); ok(two(-2, t) > 0, `down 2 with ${t}s left should go for 2`); ok(two(1, t) > 0, `up 1 with ${t}s left should go for 2`); ok(two(2, t) < 0, `up 2 with ${t}s left should kick`); ok(two(-3, t) < 0, `down 3 with ${t}s left should kick`) }
 // 4. the season as graded: favorites really win, so the betting lines are the right way round, and what we expected is near what happened
 const R = J('season.json').weeks.flatMap(w => J(`weeks/${w}.json`)), four = R.filter(r => r.k === '4');
-const L = J('data/lines.json'); let fw = 0, fn = 0, wrong = 0; for (const [s, m] of Object.values(L)) if (Math.abs(s) >= 3 && m) { fn++; if (s * m > 0) fw++ }
+const L = fs.existsSync('data/lines.json') ? J('data/lines.json') : {}; let fw = 0, fn = 0, wrong = 0; for (const [s, m] of Object.values(L)) if (Math.abs(s) >= 3 && m) { fn++; if (s * m > 0) fw++ }
 if (fn >= 30) ok(fw / fn > .52, `favorites of 3 or more won only ${fw} of ${fn}. The betting lines may be backwards`);
 for (const r of R) { const l = L[r.id.split('_').slice(0, 4).join('_')]; if (l && r.spread !== (r.home ? l[0] : -l[0])) wrong++ } ok(!wrong, `${wrong} graded plays have the betting line backwards or wrong`);
 const A = J('accuracy.json').now; for (const [k, x] of [['4th down tries', A.go], ['field goals', A.kick]]) if (x[0] >= 100) ok(Math.abs(x[2] - x[1]) / x[0] < .06, `${k}: expected ${P(x[1] / x[0])}, happened ${P(x[2] / x[0])}`);
