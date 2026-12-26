@@ -5,7 +5,7 @@ c=['season','game_id','play_id','qtr','play_type','posteam','defteam','home_team
 d=pd.concat([pd.read_parquet(f'/tmp/pbp/p{y}.parquet',columns=c) for y in range(2015,2027)]);d=d[d.result.notna()]
 ot=set(d[d.qtr>4].game_id);k=d[(d.play_type=='kickoff')&(d.qtr==4)&(d.game_seconds_remaining>=10)].copy();h=k.defteam==k.home_team
 k['lead']=(-k.score_differential).astype(int);k['fin']=np.where(k.game_id.isin(ot),0,np.where(h,k.result,-k.result));k['win']=np.where(h,k.result,-k.result);k['win']=(k.win>0)+.5*(k.win==0);k['rest']=k.fin-k.lead
-k=k[k.lead.abs()<=20].reset_index(drop=True);h=k.defteam==k.home_team;k['sp']=np.where(h,-k.spread_line,k.spread_line) # kicker spread
+k=k[k.lead.abs()<=20].reset_index(drop=True);h=k.defteam==k.home_team;k['sp']=np.where(h,k.spread_line,-k.spread_line) # kicker spread
 SH=range(-3,4);R=[]
 for s in SH:R+= [[int(-(l+s)),69,float(t),-float(sp),float(tt),int(1-a),float(dt),float(pt),int(o)] for l,t,sp,tt,a,pt,dt,o in zip(k.lead,k.game_seconds_remaining,k.sp,k.total_line,h.loc[k.index] if False else (k.defteam==k.home_team),k.defteam_timeouts_remaining.fillna(3),k.posteam_timeouts_remaining.fillna(3),~k.roof.isin(['dome','closed']))]
 json.dump(R,open('/home/claude/q.json','w'));subprocess.run(['node','/home/claude/ev.js'],check=True)

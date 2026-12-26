@@ -26,6 +26,7 @@
   const windy = (c, D) => hour(D.HW, String(c.id).split('_').slice(0, 4).join('_'), c.h)?.[1] ?? c.kw?.[1] ?? 0;
   // D: { KK, TC, DF, HW, QB, season }. kick: another kicker's id, or 'avg'
   function inputs(c, D, kick) {
+    if (c.k === '2') { const a = {}, w = +(c.w || c.wk || 99), z = before(D.DF.r, w)?.[NW(c.op)]; if (c.bk || D.TC.qb[c.id]) a.q = 1; if (z) a.z = r(z, 4); if (raining(c, D)) a.r = wetness(c, D); return a }
     if (c.k !== '4') return null; const a = {}, w = +(c.w || c.wk || 99), id = kick || before(D.KK.g[c.tm], w), bk = c.bk || D.TC.qb[c.id];
     if (bk) a.q = 1;
     const z = before(D.DF.r, w)?.[NW(c.op)]; if (z) a.z = r(z, 4);

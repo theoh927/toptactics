@@ -1,7 +1,7 @@
 globalThis.window=globalThis;require('../model.js');require('../engine.js');const fs=require('fs'),OURS=require('../ours.js'),J=f=>JSON.parse(fs.readFileSync(f));
 const R=JSON.parse(require('fs').readFileSync('data/rows.json')),WK=Math.max(...R.map(r=>r.w)),r4=x=>x==null?null:+x.toFixed(4),T={};
 const D={KK:J('kickers.json'),TC:J('teams.json'),DF:J('defense.json'),QB:J('qbs.json'),HW:fs.existsSync('hourly.json')?J('hourly.json'):{},season:2026};
-for(const r of R){r.a=OURS.inputs(r,D);const nt=OURS.notes(r,D);if(nt)r.n=nt;if(r.a)r.e0=r4(ENGINE.game({spread:r.spread,total:r.total,home:r.home,outdoors:r.out,recv2h:r.recv,pt:r.pt,dt:r.dt}).fourth(r).edge);else delete r.a;const G=ENGINE.game({a:r.a,spread:r.spread,total:r.total,home:r.home,outdoors:r.out,recv2h:r.recv,pt:r.pt,dt:r.dt});
+for(const r of R){r.a=OURS.inputs(r,D);const nt=OURS.notes(r,D);if(nt)r.n=nt;if(!r.a)delete r.a;else if(r.k==='4')r.e0=r4(ENGINE.game({spread:r.spread,total:r.total,home:r.home,outdoors:r.out,recv2h:r.recv,pt:r.pt,dt:r.dt}).fourth(r).edge);const G=ENGINE.game({a:r.a,spread:r.spread,total:r.total,home:r.home,outdoors:r.out,recv2h:r.recv,pt:r.pt,dt:r.dt});
 const v=r.k==='4'?G.fourth(r):G.two(r);r.best=v.best;const val=r.k==='4'?{go:v.go,fg:v.fg,punt:v.punt}:{two:v.go2,kick:v.go1};r.wp=r4(Math.max(...Object.values(val).filter(x=>x!=null)));
 r.e=r4(v.edge);
 // cost: win probability given up against the best choice of the other kind (go or kick)

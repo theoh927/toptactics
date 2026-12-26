@@ -1,7 +1,7 @@
 # Team context as it stood before each week: punter ratings, 3rd and 4th downs by distance, and backup quarterbacks.
 import json, sys
 import pandas as pd, numpy as np
-C = 'season week game_id play_id qtr down ydstogo yardline_100 posteam defteam play_type rush pass qb_kneel qb_spike first_down first_down_penalty touchdown td_team qb_dropback passer_player_id passer_player_name id name punter_player_id punter_player_name aborted_play'.split()
+C = 'season week game_id play_id qtr down ydstogo yardline_100 posteam defteam play_type rush pass qb_kneel qb_spike first_down first_down_penalty touchdown td_team qb_dropback passer_player_id passer_player_name id name punter_player_id punter_player_name aborted_play two_point_attempt extra_point_attempt'.split()
 fix = lambda t: {'LA': 'LAR', 'STL': 'LAR', 'SD': 'LAC', 'OAK': 'LV'}.get(t, t)
 H = 'scripts/punter_history.json'
 E = {int(k): v for k, v in json.load(open('scripts/punt_avg.json')).items()}
@@ -33,7 +33,7 @@ D4 = {t: [[int(v.ok.sum()), len(v)] for w in range(1, W + 1) for v in [g[(g.week
 # backup quarterback in the game: the team's last two dropbacks before this 4th down were his, and he did not start
 q = d[(d.qb_dropback == 1) & (d.passer_player_id.notna() | d.id.notna())].copy(); q['qb'] = q.passer_player_id.fillna(q.id); q['nm'] = q.passer_player_name.fillna(q.name); g = q.groupby(['game_id', 'posteam']); q['f'] = g.qb.transform('first'); q['fn'] = g.nm.transform('first'); q['two'] = (q.qb != q.f) & (q.qb == g.qb.shift(1))
 B = {}
-for (gm, t), x in d[(d.down == 4)].groupby(['game_id', 'posteam']):
+for (gm, t), x in d[(d.down == 4) | d.touchdown.eq(1) | d.two_point_attempt.eq(1) | d.extra_point_attempt.eq(1)].groupby(['game_id', 'posteam']):
     y = q[(q.game_id == gm) & (q.posteam == t)]
     if not y.two.any(): continue
     for i in x.play_id:

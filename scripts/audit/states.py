@@ -6,7 +6,7 @@ f=d.groupby(['game_id','fixed_drive'],sort=False).first().reset_index()[['game_i
 n=f.groupby('game_id').shift(-1);f['ng']=n.game_seconds_remaining;f['nyl']=n.yardline_100;f['npos']=n.posteam
 d=d.merge(f[['game_id','fixed_drive','ng','nyl','npos']],on=['game_id','fixed_drive'],how='left')
 h=d.posteam==d.home_team
-m=np.where(h,d.result,-d.result);d['w']=np.where(m>0,1,np.where(m==0,.5,0));d['sp']=np.where(h,-d.spread_line,d.spread_line);d['home']=h.astype(int)
+m=np.where(h,d.result,-d.result);d['w']=np.where(m>0,1,np.where(m==0,.5,0));d['sp']=np.where(h,d.spread_line,-d.spread_line);d['home']=h.astype(int)
 d['r']=d.fixed_drive_result.map({'Touchdown':1,'Field goal':2,'Opp touchdown':3,'Safety':4}).fillna(0).astype(int)
 d['same']=(d.npos==d.posteam)
 d=d.reset_index(drop=True);d.to_pickle('/home/claude/st.pkl')
