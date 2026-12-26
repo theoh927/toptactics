@@ -22,6 +22,8 @@ jobs:
           mkdir -p data
           curl -fsSL -o data/pbp.csv.gz https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.csv.gz
           curl -fsSL -o data/ftn.csv https://github.com/nflverse/nflverse-data/releases/download/ftn_charting/ftn_charting_2026.csv || echo 'no charting today'
+      - name: Check the plays against ESPN
+        run: python scripts/check_plays.py
       - name: Grade every decision
         run: |
           python scripts/build.py
@@ -41,6 +43,10 @@ jobs:
           python scripts/team_pages.py
           python scripts/penalties.py && node scripts/penalties.js || echo 'no penalties today'
           node scripts/pages.js
+      - name: Check the model makes sense
+        run: |
+          python -c "import pandas as pd,json; d=pd.read_csv('data/pbp.csv.gz',usecols=['game_id','spread_line','result'],low_memory=False).drop_duplicates('game_id').dropna(); json.dump({g:[s,r] for g,s,r in zip(d.game_id,d.spread_line,d.result)},open('data/lines.json','w'))"
+          node scripts/check_model.js
       - name: Save if anything changed
         run: |
           git config user.name "github-actions[bot]"
