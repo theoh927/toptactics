@@ -28,7 +28,7 @@
     function play(s, ytg, yl, h, g) {
         const t = s.t;
         const Z = D[s.dn][zone(yl)], r = Z.r[Math.min(ytg, 30) - 1] || Z.r.filter(Boolean).at(-1), p = convert(s.dn, ytg, yl), n = { ...s, t: Math.max(1, t - used(h)) }, avg = (a, f) => { const m = new Map(); for (const x of a) m.set(x, (m.get(x) || 0) + 1); let v = 0; for (const [x, c] of m) v += c * f(x); return v / a.length };
-        const good = avg(r[2], x => { const y = yl - ytg - x; if (y <= 0) { const z = G.two({ q: s.q, t: Math.max(1, t - 6), sd: s.sd + 6 }); return Math.max(z.go1, z.go2) } return down({ ...n, dn: 1, ytg: 10, yl: y }) });
+        const good = avg(r[2], x => { const y = yl - ytg - x; if (y <= 0) { const z = G.two({ q: s.q, t: Math.max(1, t - 6), sd: s.sd + 6 }, true); return Math.max(z.go1, z.go2) } return down({ ...n, dn: 1, ytg: 10, yl: y }) });
         const bad = avg(r[1], x => { const gain = Math.max(Math.min(x, ytg - 1), yl - 99); return down({ ...n, dn: s.dn + 1, ytg: ytg - gain, yl: yl - gain }) });
         const [h2, g2] = clock(s.q, n.t), lost = G.value({ own: false, yl: cl(100 - yl + 8, 1, 99), sd: -s.sd, h: h2, g: g2, q: s.q });
         return r[0] * lost + (1 - r[0]) * (p * good + (1 - p) * bad);
@@ -45,7 +45,7 @@
     }
     const fix = x => { const y = cl(Math.round(x.yl), 1, 99); return { ...x, yl: y, ytg: cl(Math.round(x.ytg), 1, y) } }; acc = fix(acc);
     const td = dec.dn === 1 && dec.yl <= 0, D2 = td ? null : fix(dec), A = down({ q: s.q, t, sd: s.sd, ...acc }, true);
-    const B = td ? (r => Math.max(r.go1, r.go2))(G.two({ q: s.q, t, sd: s.sd + 6 })) : dec.dn > 4 ? G.value({ own: false, yl: cl(100 - (yl - gain), 1, 99), sd: -s.sd, h: clockOf(s.q, t)[0], g: clockOf(s.q, t)[1], q: s.q }) : down({ q: s.q, t, sd: s.sd, ...D2 }, true);
+    const B = td ? (r => Math.max(r.go1, r.go2))(G.two({ q: s.q, t, sd: s.sd + 6 }, true)) : dec.dn > 4 ? G.value({ own: false, yl: cl(100 - (yl - gain), 1, 99), sd: -s.sd, h: clockOf(s.q, t)[0], g: clockOf(s.q, t)[1], q: s.q }) : down({ q: s.q, t, sd: s.sd, ...D2 }, true);
     return { acc, dec: D2, td, A, B, best: (foul.by === 'off' ? A < B : A > B) ? 'accept' : 'decline', edge: foul.by === 'off' ? B - A : A - B };
   }
   const clockOf = (q, t) => { const h = q % 2 ? t + 900 : t; return [h, q <= 2 ? h + 1800 : h] };
@@ -56,7 +56,7 @@
   }
   // the kick was good and the defense fouled during it: keep the point and take the yards on the kickoff, or take the point off and go from the 1
   function during(G, s, yds) {
-    const r = G.two(s), [h, g] = clockOf(s.q, s.t), at = p => 1 - (1 - G.value({ own: false, yl: START[yds === 15 ? 50 : 40], sd: -(s.sd + p), h, g, q: s.q }));
+    const r = G.two(s), [h, g] = clockOf(s.q, s.t), at = p => { const v = G.value({ own: false, yl: START[yds === 15 ? 50 : 40], sd: -(s.sd + p), h, g, q: s.q }); return s.q >= 3 ? G.late(v, s.sd + p, g) : v };
     const keep = at(1), go = ONE * r.w2 + (1 - ONE) * r.w0; return { keep, go, c2: ONE, w0: r.w0, w1: r.w1, w2: r.w2, edge: go - keep, best: go > keep ? 'two' : 'keep', start: START[yds === 15 ? 50 : 40] };
   }
   // a made field goal with a flag on the defense: keep the 3, or take them off and play on.
