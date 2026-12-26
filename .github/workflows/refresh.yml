@@ -1,8 +1,10 @@
 name: Refresh season data
 on:
   schedule:
-    - cron: "23 10 * 9-12 *"
-    - cron: "23 10 * 1-2 *"
+    # GitHub starts these late, often by hours, so there are three tries. Running more than once does no harm
+    - cron: "41 8 * 1,2,9-12 *"
+    - cron: "23 10 * 1,2,9-12 *"
+    - cron: "37 13 * 1,2,9-12 *"
   workflow_dispatch:
 permissions:
   contents: write
