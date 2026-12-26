@@ -85,7 +85,7 @@
     // a flag where the other team had a real choice. Two flags on a play, scores, turnovers and holding on runs are left out
     function choice(p, text, own, q, clock) {
       const flags = t => [...t.matchAll(FLAG)].map(m => ({ id: idOf(m[1].toUpperCase()), foul: m[2].trim(), what: m[3].toLowerCase(), at: /at$/i.test(m[4] || '') })), n = t => (t.match(/penalty on/gi) || []).length;
-      const add = (o, sd) => { const h = { ...row(own, q, Math.max(clock, 1)), wall: p.wallclock, desc: text, id: `${g.header.id}-${p.id}-p${o.k}`, ...o }; if (sd != null) h.sd = sd; h.late = (q === 2 && clock <= 120) || (q === 4 && clock <= 300); pens.push(h); };
+      const add = (o, sd) => { const h = { ...row(own, q, Math.max(clock, 1)), wall: p.wallclock, desc: text, id: `${g.header.id}-${p.id}-p${o.k}`, ...o }; if (sd != null) h.sd = sd; h.late = q % 2 === 0 && clock <= 40; pens.push(h); };
       const end = p.end, at = end?.down > 0 && end.team?.id === own ? { dn: end.down, ytg: Math.max(1, end.distance), yl: toGoal(end, T[own].ab) } : null;
       const yl = toGoal(p.start, T[own].ab), snap = { dn: p.start.down, ytg: Math.min(p.start.distance, yl), yl };
       const i = text.search(/\S+ extra point is|TWO-POINT CONVERSION ATTEMPT/i), td = /TOUCHDOWN/.test(text) && !/NULLIFIED|REVERSED/.test(i < 0 ? text : text.slice(0, i));
