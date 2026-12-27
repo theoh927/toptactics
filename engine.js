@@ -45,6 +45,7 @@
     qb: .8,                       // the quarterback's past passing against average, in points added per pass play, 4 or more to go
     rain: -.12,                   // rain during the game, 2 or more to go
     far: -.15, farwx: -.3,        // kicks past 60, unless he has made one about that long: per extra yard, and once more in rain or 12+ mph wind
+    long: 1,                      // yards: kicks since 2025 have gone in as if this much shorter, building up from 45 to 55 (tested 26 Dec 2026)
     windc: -.06,                  // 15+ mph wind on 4 or more to go (shown, not counted)
     field: -.026,                 // per yard of both teams' passing against average: field position matters more when neither can throw, second half (shown, not counted)
     lead: -.062,                  // per 14 points above the pace: how safe a one-score lead is, second half
@@ -192,7 +193,8 @@
       fail = (1 - dq) * fail + dq * Math.min(dt.go1, dt.go2);
       const go = pc * succ + (1 - pc) * fail;
       const fp0 = FG[yl - 1] || 0, D = yl + 18; let fp = fp0;
-      if (A && fp0 > .02 && fp0 < .9995 && D <= 62) fp = logis(L(fp0) + (A.k || 0) + (A.w > 8 && c.outdoors ? ADJ.wind * (A.w - 8) * cl((D - 35) / 10, 0, 1) : 0));
+      if (A && A.b && fp0 > .02 && D > 45 && yl > 1) fp += ADJ.long * cl((D - 45) / 10, 0, 1) * (FG[yl - 2] - fp0);
+      if (A && fp0 > .02 && fp0 < .9995 && D <= 62) fp = logis(L(fp) + (A.k || 0) + (A.w > 8 && c.outdoors ? ADJ.wind * (A.w - 8) * cl((D - 35) / 10, 0, 1) : 0));
       if (A && A.l && D > 60 && fp > 0 && fp < 1) fp = logis(L(fp) + ADJ.far * (D - 60) + (A.l > 1 ? ADJ.farwx : 0));
       const make = value({ own: false, yl: KO, sd: -sd - 3, h: h6, g: g6, q }), miss = value({ own: false, yl: cl(100 - yl - 8, 1, 80), sd: -sd, h: h6, g: g6, q });
       const fg = fp * make + (1 - fp) * miss;

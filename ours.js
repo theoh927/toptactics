@@ -2,7 +2,7 @@
 // Something gets in only if it was learned on older seasons and then helped on newer ones.
 // Used in the browser and by scripts/grade.js, which saves the inputs with every play so all pages agree.
 (function (root) {
-  const VERSION = 8;
+  const VERSION = 9;
   // how a kicker compares with the model: past makes above or below expected, recent kicks count more, pulled toward average
   function kicker(KK, id, now, yr) {
     const a = KK.k[id].a.filter(x => x[0] < now), FG = root.MODEL.fg; let u = 0, v = 40;
@@ -25,9 +25,10 @@
   const both = c => c.po?.[0] >= 10 && c.pd?.[0] >= 10 ? off(c.po[0] + c.pd[0], c.po[2] + c.pd[2], 40) : 0;
   const windy = (c, D) => hour(D.HW, String(c.id).split('_').slice(0, 4).join('_'), c.h)?.[1] ?? c.kw?.[1] ?? 0;
   // D: { KK, TC, DF, HW, QB, season }. kick: another kicker's id, or 'avg'
+  // b: long field goals have gone in more often since 2025 than the standard model expects. On for every play this season, and only kicks past 45 yards feel it
   function inputs(c, D, kick) {
     if (c.k === '2') { const a = {}, w = +(c.w || c.wk || 99), z = before(D.DF.r, w)?.[NW(c.op)]; if (c.bk || D.TC.qb[c.id]) a.q = 1; if (z) a.z = r(z, 4); if (raining(c, D)) a.r = wetness(c, D); return a }
-    if (c.k !== '4') return null; const a = {}, w = +(c.w || c.wk || 99), id = kick || before(D.KK.g[c.tm], w), bk = c.bk || D.TC.qb[c.id];
+    if (c.k !== '4') return null; const a = { b: 1 }, w = +(c.w || c.wk || 99), id = kick || before(D.KK.g[c.tm], w), bk = c.bk || D.TC.qb[c.id];
     if (bk) a.q = 1;
     const z = before(D.DF.r, w)?.[NW(c.op)]; if (z) a.z = r(z, 4);
     if (id && id !== 'avg' && D.KK.k[id]) a.k = r(kicker(D.KK, id, c.w ? D.season * 100 + c.w : 1e9, D.season + (c.w || w) / 22).e, 4);
@@ -49,7 +50,7 @@
     return Object.keys(n).length ? n : null;
   }
   // how much each thing moved the answer, adding them one at a time
-  const KEY = ['q', 'e', 'y', 'r', 'z', 'k', 'l', 'p', 't'];
+  const KEY = ['q', 'e', 'y', 'r', 'z', 'b', 'k', 'l', 'p', 't'];
   function steps(edge, a) { const on = {}, out = []; let last = edge(null); const base = last; for (const k of KEY) if (a?.[k] != null) { on[k] = a[k]; const e = edge({ ...on }); out.push({ k, d: e - last }); last = e } return { base, final: last, out } }
   root.OURS = { VERSION, inputs, notes, steps, pace, kicker, hour, before, raining, both, dev, AVG };
   if (typeof module !== 'undefined') module.exports = root.OURS;
