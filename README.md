@@ -17,4 +17,4 @@ The model knows team strength only through the point spread. It does not know in
 Not affiliated with the NFL, its teams or ESPN.
 
 ## Data credit
-QB sneak flags in context.json come from FTN Data via nflverse and are shared under CC BY-SA 4.0. context.json is shared under the same licence.
+QB sneak flags in context.json and short.json come from FTN Data via nflverse and are shared under CC BY-SA 4.0. context.json and short.json are shared under the same licence.
