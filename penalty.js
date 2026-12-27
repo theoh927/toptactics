@@ -73,7 +73,7 @@
   // A: accept, take the points off or go for 2. B: decline, keep the points or kick. Win chances for the team that chooses
   const r4 = x => +x.toFixed(4);
   function grade(r) {
-    const G = root.ENGINE.game({ a: r.a, fix: 1, spread: r.spread, total: r.total, home: r.home, outdoors: r.out, recv2h: r.recv, pt: r.pt, dt: r.dt }); let v; r.me = r.tm;
+    const G = root.ENGINE.game({ fix: 1, spread: r.spread, total: r.total, home: r.home, outdoors: r.out, recv2h: r.recv, pt: r.pt, dt: r.dt, a: r.a || (r.se && r.se < 2025 ? null : { b: 1 }) }); let v; r.me = r.tm;
     if (r.k === 'p') { v = flag(G, r, r.gain, { by: r.by, yds: r.yds, first: r.first }, r.at); const w = x => r4(r.by === 'off' ? 1 - x : x); r.acc = v.acc; r.dec = v.dec; r.A = w(v.A); r.B = w(v.B); if (r.by === 'off') r.me = r.op; r.best = v.best; }
     else if (r.k === 'f') { v = fieldgoal(G, r, r.yds, r.first, r.ko, r.at); r.acc = v.acc; r.A = r4(v.take); r.B = r4(v.keep); r.best = v.best; }
     else if (r.k === 'x') { v = during(G, r, r.yds); r.A = r4(v.go); r.B = r4(v.keep); r.sw = r4(.08 * (v.w2 - v.w0)); r.best = v.best === 'two' ? 'take' : 'keep'; }

@@ -33,19 +33,24 @@ window.MORE = (() => {
   /* ---------- overtime ---------- */
   const OY = [1, 2, 3, 4, 5, 6, 8, 10, ...Array.from({ length: 29 }, (_, i) => 13 + 3 * i)], OG = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15], OT = [540, 420, 300, 180, 90, 30];
   const COIN = { reg: [.395,.398,.405,.409,.415,.433,.437,.45,.464,.48,.503,.518,.54,.546,.546,.55,.554,.57,.587,.6,.621,.628,.646,.656,.668,.674,.68,.684,.686], post: [.36,.365,.372,.375,.383,.402,.408,.423,.44,.46,.485,.504,.528,.535,.535,.539,.544,.563,.583,.598,.621,.63,.649,.661,.674,.68,.685,.691,.694] };
-  const FG = y => window.MODEL.fg['11'][y - 1] || 0;
+  const FG0 = y => window.MODEL.fg['11'][y - 1] || 0, FG = y => window.ENGINE.longer(window.MODEL.fg['11'], y);
   let OB = null; const ot = { r: 'reg', s: 0, d: 2, yl: 45, t: 420, sp: 0 };
   const br = (a, x) => { // two nearest grid points and the weight of the second
     const up = a[0] < a[a.length - 1]; let i = 0; while (i < a.length - 2 && (up ? a[i + 1] < x : a[i + 1] > x)) i++;
     return [i, clamp((x - a[i]) / (a[i + 1] - a[i]), 0, 1)] };
-  function otEval(o) {
+  // the saved overtime numbers use the standard kick chances. A made kick is worth about what a 19-yard try is worth, so the extra chance on a long kick is priced against that
+  const longFG = (fg, o) => { const p0 = FG0(o.yl), p = FG(o.yl); return p > p0 && p0 < 1 ? fg + (p - p0) * Math.max(0, otRaw({ ...o, yl: 1, d: 1 })[1] - fg) / (1 - p0) : fg };
+  function otRaw(o) {
     const [gi, gw] = br(OG, Math.min(o.d, o.yl)), [yi, yw] = br(OY, clamp(o.yl, 1, 97)), [ti, tw] = o.r === 'post' ? [6, 0] : br(OT, o.t), [si, sw] = br([-7, 0, 7], o.sp), v = [0, 0, 0, 0], na = [0, 0, 0, 0];
     for (const [a, x] of [[0, 1 - gw], [1, gw]]) for (const [b, y] of [[0, 1 - yw], [1, yw]]) for (const [c, z] of [[0, 1 - tw], [1, tw]]) for (const [e, q] of [[0, 1 - sw], [1, sw]]) {
       const w = x * y * z * q; if (!w) continue;
       const i = ((((si + e) * 4 + o.s) * 7 + ti + c) * 37 + yi + b) * 12 + gi + a;
       for (let k = 0; k < 4; k++) { const n = OB[i * 4 + k]; if (n === 65535) na[k] = 1; else v[k] += w * n / 60000 }
     }
-    const [go, fg, p, pc] = v, punt = na[2] || o.yl < 31 ? null : p, kick = Math.max(fg, punt ?? -1), edge = go - kick;
+    return [...v, na[2]];
+  }
+  function otEval(o) {
+    const [go, fg0, p, pc, np] = otRaw(o), fg = longFG(fg0, o), punt = np || o.yl < 31 ? null : p, kick = Math.max(fg, punt ?? -1), edge = go - kick;
     return { go, fg, punt, pc, fp: FG(o.yl), edge, best: edge > 0 ? 'go' : punt != null && punt > fg ? 'punt' : 'fg' };
   }
   const OS = [[0, 'First to have it'], [2, 'Second, down 3'], [1, 'Next score wins'], [4, 'Second, down a touchdown']];
@@ -96,7 +101,7 @@ window.MORE = (() => {
   const logis = x => 1 / (1 + Math.exp(-x)), CONV = { run: d => logis(.434 - 1.145 * Math.log(d)), pas: d => logis(1.038 - .839 * Math.log(d)) };
   const cl = { sd: 4, t: 150, pt: 3, dt: 2, d: 5, yl: 60 };
   function third(c) {
-    const games = {}, G = dt => games[dt] ??= window.ENGINE.game({ spread: 0, total: 45, home: .5, outdoors: true, recv2h: false, pt: c.pt, dt }), Y = clamp(c.yl, 1, 98), d = Math.min(c.d, Y);
+    const games = {}, G = dt => games[dt] ??= window.ENGINE.game({ spread: 0, total: 45, home: .5, outdoors: true, recv2h: false, pt: c.pt, dt, a: { b: 1 } }), Y = clamp(c.yl, 1, 98), d = Math.min(c.d, Y);
     // the clock after a play in bounds: they call time if they can and it helps them, otherwise about 40 seconds run off. The two-minute warning stops it at 2:00
     const after = f => { const a = Math.max(0, c.t - 6), run = c.t > 120 && a > 120 ? Math.max(120, c.t - 45) : Math.max(0, c.t - 45), w = f(run, c.dt); return c.dt > 0 ? Math.min(w, f(a, c.dt - 1)) : w };
     const first = y => after((t, dt) => t <= 0 ? 1 : G(dt).value({ own: true, yl: y, sd: c.sd, h: t, g: t, q: 4 }));

@@ -5,7 +5,7 @@ window.FLAGS = (() => {
   const get = u => fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json() }), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const seg = (id, opts, now, go) => { $(id).querySelectorAll('button').forEach(b => b.remove()); for (const [v, t] of opts) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.ariaPressed = v === now(); b.onclick = () => { go(v); seg(id, opts, now, go) }; $(id).append(b) } };
   const bar = (n, x, k) => `<div class="opt w3"><span>${n}</span><span><i class="${k}" style="width:${Math.max(1, x * 100)}%"></i></span><b>${P1(x)}</b></div>`;
-  const game = (o = {}) => window.ENGINE.game({ fix: 1, spread: 0, total: 45, home: .5, outdoors: true, recv2h: false, pt: 3, dt: 3, ...o });
+  const game = (o = {}) => window.ENGINE.game({ fix: 1, spread: 0, total: 45, home: .5, outdoors: true, recv2h: false, pt: 3, dt: 3, a: { b: 1 }, ...o });
   const dd = x => `${['', '1st', '2nd', '3rd', '4th'][x.dn]} & ${x.yl <= x.ytg ? 'goal' : x.ytg} at ${T.spot(x.yl)}`;
   const sp = (x, r) => dd(x).replace(/own (\d+)/, `${r.tm} $1`).replace(/opp\. (\d+)/, `${r.op} $1`);
   const size = e => Math.abs(e) < .01 ? 'Toss-up' : Math.abs(e) < .02 ? 'Close' : '';
