@@ -5,7 +5,7 @@ const INFO=require('../info.js'),src=fs.readFileSync('src/app.html','utf8').repl
 const esc=s=>String(s).replace(/&(?!#?\w+;)/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),plain=h=>h.replace(/<[^>]+>/g,' ').replace(/&times;/g,'x').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
 const ver=f=>crypto.createHash('md5').update(fs.readFileSync(f)).digest('hex').slice(0,8);
 const mi=src.indexOf('<main class="w">')+'<main class="w">'.length,fi=src.indexOf('<footer',mi),main=src.slice(mi,fi),first=main.indexOf('<section '),lead=main.slice(0,first);
-const S={};for(const x of main.slice(first).split(/(?=<section id=")/)){const id=x.match(/^<section id="(\w+)"/)[1];S[id]=x.trim()}
+require('./two_points.js')();const S={};for(const x of main.slice(first).split(/(?=<section id=")/)){const id=x.match(/^<section id="(\w+)"/)[1];S[id]=x.trim()}
 S.accuracy=S.accuracy.replace('<div id="acc"></div>',()=>require('./acc_page.js')(JSON.parse(fs.readFileSync('accuracy.json'))));
 const CA=require('../career.js'),CD=require('./careers.js')();S.careers=S.careers.replace('class="crl"></ol>',()=>'class="crl">'+CA.list(CD,false,'bold')+'</ol>');S.learn=S.learn.replace('<div id="wt2"></div>',()=>require('./two_page.js')());
 S.trend=S.trend.replace('<div id="cmb"></div>',()=>require('./trend_page.js')());
@@ -16,9 +16,9 @@ const stamp=h=>h.replace(/(src|href)="([\w.-]+\.(?:js|css))(?:\?v=[^"]*)?"/g,(m,
 const day=new Date().toISOString().slice(0,10),urls=[];
 function page(file,url,[title,desc],id,html,index=true){const full=title.includes('Top Tactics')?title:title+' | Top Tactics';
  const h=`<title>${esc(full)}</title>\n<meta name="description" content="${esc(desc)}">\n<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">${index?`<link rel="canonical" href="${SITE+url}"><meta property="og:url" content="${SITE+url}">`:'<meta name="robots" content="noindex">'}`;
- const wait=['lab','live','calls','you'].includes(id),out=stamp(head.replace('<!--HEAD-->',h)+(wait?lead:lead.replace('<p id="load"','<p id="load" hidden'))+(html||S[id])+'\n'+foot).replace(wait?/^$/:new RegExp(`(<section id="${id}"[^>]*?) hidden`),'$1');
+ const wait=['lab','live','calls','you','twopt'].includes(id),out=stamp(head.replace('<!--HEAD-->',h)+(wait?lead:lead.replace('<p id="load"','<p id="load" hidden'))+(html||S[id])+'\n'+foot).replace(wait?/^$/:new RegExp(`(<section id="${id}"[^>]*?) hidden`),'$1');
  fs.mkdirSync(require('path').dirname(file),{recursive:true});if(!fs.existsSync(file)||fs.readFileSync(file,'utf8')!==out)fs.writeFileSync(file,out);if(index)urls.push(url)}
-const F={live:'live',calls:'calls',lab:'fourth-down',worst:'worst-calls',averages:'averages',overtime:'overtime',clock:'end-of-half',penalties:'penalties',timeouts:'timeouts',math:'math',tested:'what-matters',accuracy:'accuracy',trend:'coaches-and-the-math',swings:'biggest-flags'};
+const F={live:'live',calls:'calls',lab:'fourth-down',worst:'worst-calls',averages:'averages',twopt:'two-point',overtime:'overtime',clock:'end-of-half',penalties:'penalties',timeouts:'timeouts',math:'math',tested:'what-matters',accuracy:'accuracy',trend:'coaches-and-the-math',swings:'biggest-flags'};
 page('index.html','/',T.home,'home');
 for(const [id,f] of Object.entries(F))page(f+'.html','/'+f,T[id],id);
 page('record.html','/record',T.you,'you',null,false);
