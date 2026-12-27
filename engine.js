@@ -66,6 +66,8 @@
     const k = cl(Math.round(sd), -20, 20) + 20, u = (x - T[i]) / (T[i + 1] - T[i]);
     return logis(L(w) + ((1 - u) * LATE.d[i][k] + u * LATE.d[i + 1][k]));
   }
+  // a field goal's chance with the boost for long kicks since 2025. yl: yards from the end zone. The overtime tool uses it too
+  const longer = (FG, yl) => { const p = FG[yl - 1] || 0; return p > .02 && yl > 27 ? p + ADJ.long * cl((yl - 27) / 10, 0, 1) * (FG[yl - 2] - p) : p };
   function game(c) {
     const A = c.a || null;
     const roof = c.outdoors ? '11' : '01', FG = M.fg[roof], PAT15 = FG[14], PAT = M.pat[roof];
@@ -193,7 +195,7 @@
       fail = (1 - dq) * fail + dq * Math.min(dt.go1, dt.go2);
       const go = pc * succ + (1 - pc) * fail;
       const fp0 = FG[yl - 1] || 0, D = yl + 18; let fp = fp0;
-      if (A && A.b && fp0 > .02 && D > 45 && yl > 1) fp += ADJ.long * cl((D - 45) / 10, 0, 1) * (FG[yl - 2] - fp0);
+      if (A && A.b) fp = longer(FG, yl);
       if (A && fp0 > .02 && fp0 < .9995 && D <= 62) fp = logis(L(fp) + (A.k || 0) + (A.w > 8 && c.outdoors ? ADJ.wind * (A.w - 8) * cl((D - 35) / 10, 0, 1) : 0));
       if (A && A.l && D > 60 && fp > 0 && fp < 1) fp = logis(L(fp) + ADJ.far * (D - 60) + (A.l > 1 ? ADJ.farwx : 0));
       const make = value({ own: false, yl: KO, sd: -sd - 3, h: h6, g: g6, q }), miss = value({ own: false, yl: cl(100 - yl - 8, 1, 80), sd: -sd, h: h6, g: g6, q });
@@ -225,5 +227,5 @@
     function two(d, plain) { const [h, g] = clock(d.q, d.t), r = tries(true, d.sd, h, g, d.q, !plain && d.sd !== -1); r.edge = r.go2 - r.go1; r.best = r.edge > 0 ? 'two' : 'kick'; return r; }
     return { fourth, two, value, punted, late };
   }
-  root.ENGINE = { game, ADJ };
+  root.ENGINE = { game, ADJ, longer };
 })(typeof window === 'undefined' ? globalThis : window);
