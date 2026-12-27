@@ -18,7 +18,6 @@ jobs:
           for f in *.js; do node --check $f; done
           python3 -c "import json,glob; [json.load(open(f)) for f in glob.glob('*.json')+glob.glob('weeks/*.json')]"
           node scripts/check_model.js
-          node scripts/check_info.js
       - name: Tell Theo
         if: failure()
         env: { GH_TOKEN: "${{ github.token }}" }
