@@ -114,6 +114,6 @@ if not HIST:
         i=ix[b['id']];r=d.loc[i];n=d.loc[i+1:i+8];n=n[(n.game_id==r.game_id)&n.play_type.isin(['pass','run','punt','field_goal','extra_point','qb_kneel','qb_spike','kickoff'])]
         if len(n): b['nx']=re.sub(r'\s+',' ',re.sub(r'\b\d{1,2}-(?=[A-Z])','',re.sub(r'^\(\d*:?\d+\)\s*|\((Shotgun|No Huddle|No Huddle, Shotgun)\)\s*','',str(n.iloc[0].desc)))).strip()[:260]
         if pd.notna(r.fixed_drive_result): b['dr']=str(r.fixed_drive_result)
-if HIST: json.dump([b for b in out if b['k']=='f'],open('scripts/penalty_history.json','w'),separators=(',',':'))
+if HIST: json.dump([b for b in out if b['k'] in ('f','x')],open('scripts/penalty_history.json','w'),separators=(',',':'))
 else: json.dump(out,open('data/penalties.json','w'))
 print(len(out),skip)
