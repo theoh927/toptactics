@@ -60,8 +60,9 @@
         if (tm && !/challenged/i.test(text)) { if (idOf(tm[2])) { const by = idOf(tm[2]), b4 = { ...base.to }; b4[T[by].ab] = Math.max(b4[T[by].ab], 4 - tm[1]); P.push({ ...base, id: p.id, to: b4, k: 'timeout', by: T[by].ab, n: +tm[1], lost: 0, inj: /injur/i.test(text) ? 1 : 0 }); } }
         else if (own && T[own]) {
           const yl = toGoal(p.start, T[own].ab), k = /kneel/i.test(text) ? 'kneel' : /spiked/i.test(text) ? 'spike' : /punt/i.test(type) || /\bpunts\b/.test(text) ? 'punt' : /field goal/i.test(type + text) ? 'fg' : isKO(p) || !(p.start.down > 0) ? 'other' : / pass |sacked|scrambles/i.test(text) ? 'pass' : RUNPASS.test(text) ? 'run' : 'other';
-          const ok = !/penalty|TOUCHDOWN|INTERCEPT|FUMBLES|SAFETY|REVERSED|challenged|no play/i.test(text), m = text.match(/for (-?\d+) yards?/);
-          P.push({ ...base, id: p.id, k, tm: T[own].ab, dn: p.start.down, ytg: Math.min(p.start.distance, yl), yl, gain: m ? +m[1] : 0, ok: ok ? 1 : 0, pen: /penalty|no play|Aborted|FUMBLES, (?:recovered by|and recovers).*(?:pass|sacked)/i.test(text) ? 1 : 0, y: +((st[own].db[2] - 5.9 * st[own].db[0]) / (st[own].db[0] + 20)).toFixed(1), res: /INTERCEPT|FUMBLES.*RECOVERED by/.test(text) ? 'to' : /TOUCHDOWN/.test(text) ? 'td' : /incomplete/i.test(text) ? 'inc' : '', live: ok && (k === 'run' || k === 'pass') && !/incomplete|pushed ob|ran ob/i.test(text) ? 1 : 0 });
+          kept = text.replace(/Penalty on .*?declined\.?/gi, ''); // a declined flag changes nothing
+          const ok = !/penalty|TOUCHDOWN|INTERCEPT|FUMBLES|SAFETY|REVERSED|challenged|no play/i.test(kept), m = text.match(/for (-?\d+) yards?/);
+          P.push({ ...base, id: p.id, k, tm: T[own].ab, dn: p.start.down, ytg: Math.min(p.start.distance, yl), yl, gain: m ? +m[1] : 0, ok: ok ? 1 : 0, pen: /penalty|no play|Aborted|FUMBLES, (?:recovered by|and recovers).*(?:pass|sacked)/i.test(kept) ? 1 : 0, y: +((st[own].db[2] - 5.9 * st[own].db[0]) / (st[own].db[0] + 20)).toFixed(1), res: /INTERCEPT|FUMBLES.*RECOVERED by/.test(text) ? 'to' : /TOUCHDOWN/.test(text) ? 'td' : /incomplete/i.test(text) ? 'inc' : '', live: ok && (k === 'run' || k === 'pass') && !/incomplete|pushed ob|ran ob/i.test(text) ? 1 : 0 });
           if (cht) P.push({ ...base, id: p.id + 'c', k: 'timeout', by: T[cht].ab, n: 4 - to[cht], lost: 1, inj: 0 });
         }
       }
