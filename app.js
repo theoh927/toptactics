@@ -181,8 +181,9 @@ const rng=(a,b)=>a===b?`${a}`:`${a} to ${b}`,ylab=y=>y===50?'midfield':y>50?`own
 // a page saved by the browser before this line existed has no slot for it, so add one
 if(!$('nflv')){const e=document.createElement('p');e.id='nflv';e.hidden=true;$('vsub').after(e)}
 // what coaches do here, in one line right under the verdict. It says whether they go along with the numbers
+const RISK={punt:0,kick:0,fg:1,go:2};
 function coachLine(k,N,best,since,e,W){const E=$('nflv');E.hidden=N<8;if(E.hidden)return;const [t,x]=k[0],q=x/N,P=Math.min(Math.round(q*100),x<N?99:100),how=q>=.95?'almost always':q>=.75?'usually':'often',near=Math.abs(e)<.01,same=t===best;
- E.innerHTML=(q<.6?`<b>NFL coaches are split here.</b> ${k.map(([t,x])=>`${Math.round(x/N*100)}% ${W[t][1]}`).join(', ')}`:`<b>${near?'NFL coaches':same?'NFL coaches agree. They':'NFL coaches see it differently. They'} ${how} ${W[t][0]} here.</b> ${P}% ${W[t][1]}`)+` (${q<.6?nf(N):nf(x)+' of '+nf(N)} similar plays since ${since}${N<25?', too few to lean on':''}).`}
+ E.innerHTML=(q<.6?`<b>NFL coaches are split here.</b> ${k.map(([t,x])=>`${Math.round(x/N*100)}% ${W[t][1]}`).join(', ')}`:`<b>${near?`NFL coaches ${how} ${W[t][0]} here`:same?'NFL coaches agree':`NFL coaches lean more ${RISK[t]<RISK[best]?'conservative':'aggressive'} here`}.</b> ${P}% ${W[t][1]}`)+` (${q<.6?nf(N):nf(x)+' of '+nf(N)} similar plays since ${since}${N<25?', too few to lean on':''}).`}
 const W4={go:['go for it','went for it'],fg:['kick a field goal','kicked a field goal'],punt:['punt','punted']},W2={go:['go for 2','went for 2'],kick:['kick the extra point','kicked']};
 function spotLine(){const E=$('spot');$('nflv').hidden=true;E.hidden=st.k!=='4'||!SP;if(E.hidden){$('tune').hidden=true;return}if(!PB){E.innerHTML='<span class="mut">Finding similar plays…</span>';$('tune').hidden=true;return}if(!PB.length){E.hidden=$('tune').hidden=true;return}$('tune').hidden=false;
  const s=st,[c,m]=crit?[crit,match(s,crit)]:autoMatch(s),N=m.length,v=[0,0,0,0];for(const x of m){v[x.c]++;if(x.c===0)v[3]+=x.ok}
