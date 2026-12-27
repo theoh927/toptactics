@@ -45,7 +45,7 @@ window.FLAGS = (() => {
   function touch() {
     const G = game(), o = $('pt-out'), td = d.m === 'td', r = td ? PENALTY.touchdown(G, d) : PENALTY.during(G, d, d.m === 'k15' ? 15 : 5), other = td ? r.kick : r.keep, b = td ? 'Kick' : 'Keep the point';
     $('pt-ex').innerHTML = `<b>The example:</b> a team is ${T.sc(d.sd)} after its touchdown, ${T.mmss(d.t)} left in Q${d.q}. ${td ? 'The defense is flagged 15 yards on the play.' : `The extra point is good, but the defense is flagged ${d.m === 'k15' ? '15 yards' : 'for offside'}.`} <b>The scoring team chooses.</b> Change anything below.`;
-    o.innerHTML = `<p class="mut">${ms(r.edge)}</p><p class="big">${lab(r.edge, 'Go for 2', b)}</p>${lift('their', r.edge > 0 ? 'Going for 2' : td ? 'Kicking' : 'Keeping the point', r.go, other)}${bar('Go for 2', r.go, 'go')}${bar(b, other, 'fg')}<p class="gap">${td ? `The kick moves up to about the 7 and is good ${P0(r.k)} of the time.` : `Keeping the point moves the kickoff to ${d.m === 'k15' ? 'midfield, and the other team starts near its own 20' : 'the 40, which gains only a couple of yards'}. An average kickoff leaves them near their own 31.`} Going for 2 is from the 1, which works ${P0(r.c2)} of the time. <b>It has to work ${P0((other - r.w0) / (r.w2 - r.w0))} of the time to be the better choice.</b></p>`;
+    o.innerHTML = `<p class="mut">${ms(r.edge)}</p><p class="big">${lab(r.edge, 'Go for 2', b)}</p>${lift('their', r.edge > 0 ? 'Going for 2' : td ? 'Kicking' : 'Keeping the point', r.go, other)}${bar('Go for 2', r.go, 'go')}${bar(b, other, 'fg')}<p class="gap">${td ? `The kick moves up to about the 7 and is good ${P0(r.k)} of the time.` : `Keeping the point moves the kickoff to ${d.m === 'k15' ? 'midfield, and the other team starts near its own 20' : 'the 40, which gains only a couple of yards'}. An average kickoff leaves them near their own 31.`} Going for 2 is from the 1, which works ${P0(r.c2)} of the time. <b>It has to work ${P0((other - r.w0) / (r.w2 - r.w0))} of the time to be the better choice.</b></p>${thin(r.edge, .08 * (r.w2 - r.w0))}`;
   }
 
   /* points off the board */
@@ -94,13 +94,15 @@ window.FLAGS = (() => {
     if (r.k === 'f' && r.ch === 'keep') return '';
     return dr || r.nx ? `<p class="gap"><b>What happened next:</b> ${dr ? `the drive ended in ${dr}. ` : ''}${r.nx ? `<span class="mut">Next play: ${T.esc(r.nx)}</span>` : ''}</p>` : '';
   }
+  // going for 2 from the 1 has only been tried 147 times since 2015. Say so wherever an answer leans on it
+  const thin = (e, sw) => `<p class="lim"><b>Limited data.</b> Teams have gone for 2 from the 1 only 147 times since 2015, while most of this site rests on thousands of plays. This is our best guess.${sw ? Math.abs(e) < sw ? ' The real answer could go either way.' : ' It holds up even if the 2-point try works 8% less or more often than we think.' : ''}</p>`;
   // the whole decision: options, what they did, what our model suggests, what came next
   function full(r, me) {
     const [a, b] = leads(r), [x, y] = OPT[r.k], Y = better(r), k = r.cost;
     const say = r.edge < .01 ? 'Our model calls it a toss-up' : `Our model suggests ${low1(ING[r.k][Y ? 0 : 1])}`, cost = k >= .01 ? ` That cost them ${pts(k)}% of their chance to win.` : '';
     return `<p class="big">${say}</p><p>${me ? `You picked ${low1(ING[r.k][me === YES[r.k] ? 0 : 1])}. ` : ''}${T.esc(The(r.me))} ${did(r)}.${cost}</p>` +
       `<table class="tb dz"><tbody><tr class="${Y ? 'dw' : ''}"><th scope="row">${x}<span class="mut sm">${T.esc(a)}</span></th><td>${P1(r.A)}</td></tr><tr class="${Y ? '' : 'dw'}"><th scope="row">${y}<span class="mut sm">${T.esc(b)}</span></th><td>${P1(r.B)}</td></tr></tbody></table><p class="mut sm">${T.esc(The(r.me))}' chance to win after each choice.</p>` +
-      `<p class="gap">${r.edge < .01 ? 'Too close to call it wrong either way.' : `${ING[r.k][Y ? 0 : 1]} is better by ${pts(r.edge)}%.`} ${because(r)}</p>` + next(r) +
+      `<p class="gap">${r.edge < .01 ? 'Too close to call it wrong either way.' : `${ING[r.k][Y ? 0 : 1]} is better by ${pts(r.edge)}%.`} ${because(r)}</p>` + (r.k === 't' || r.k === 'x' ? thin(r.edge, r.sw) : '') + next(r) +
       `<p class="gap lk"><button type="button" class="ln" data-gm="${r.se === yr0 ? r.w + '|' + T.esc(r.tm) : ''}" ${r.se === yr0 ? '' : 'hidden'}>See the ${T.esc(NM1(r.tm))}' 4th downs in this game</button> <a href="${window.TEAM?.has(r.me) ? '/teams/' + TEAM.SLUG[r.me] : '/teams/'}">${window.TEAM?.has(r.me) ? T.esc(NM1(r.me)) + ' team page' : 'All teams'}</a></p>`;
   }
   let yr0 = 0; const redo = [];
@@ -116,23 +118,23 @@ window.FLAGS = (() => {
   /* one decision, either as a question or with the answer showing */
   let ask1 = true; const NO = { p: 'decline', f: 'keep', x: 'keep', t: 'kick' };
   function card(el, r, hide, done) {
-    el.innerHTML = `<p class="mut">${r.se === yr0 ? '' : r.se + ', '}${meta(r)}</p><h3>${T.esc(NM1(r.me))}: ${low1(ask(r))}</h3><p>${T.esc(story(r))}</p><div class="ab" aria-live="polite"></div>`; const A = el.querySelector('.ab');
+    el.innerHTML = `<p class="mut">${r.se == null || r.se === yr0 ? '' : r.se + ', '}${meta(r)}</p><h3>${T.esc(NM1(r.me))}: ${low1(ask(r))}</h3><p>${T.esc(story(r))}</p><div class="ab" aria-live="polite"></div>`; const A = el.querySelector('.ab');
     if (!hide) { A.innerHTML = full(r); return }
     const [a, b] = leads(r), seg = document.createElement('div'); seg.className = 'seg gap pk2';
-    for (const [v, t, l] of [[YES[r.k], OPT[r.k][0], a], [NO[r.k], OPT[r.k][1], b]]) { const e = document.createElement('button'); e.type = 'button'; e.innerHTML = `<b>${t}</b><span>${T.esc(l)}</span>`; e.onclick = () => { A.innerHTML = full(r, v); done?.(v === r.best || r.edge < .01, A) }; seg.append(e) } A.append(seg);
-    if (!done) { const e = document.createElement('button'); e.type = 'button'; e.className = 'ln gap'; e.textContent = 'Just show me the answer'; e.onclick = () => { A.innerHTML = full(r) }; A.append(e) }
+    for (const [v, t, l] of [[YES[r.k], OPT[r.k][0], a], [NO[r.k], OPT[r.k][1], b]]) { const e = document.createElement('button'); e.type = 'button'; e.dataset.v = v; e.innerHTML = `<b>${t}</b><span>${T.esc(l)}</span>`; e.onclick = () => { A.innerHTML = full(r, v); done?.(v === r.best || r.edge < .01, A) }; seg.append(e) } A.append(seg);
+    if (!done || done.skip) { const e = document.createElement('button'); e.type = 'button'; e.className = 'ln gap'; e.textContent = 'Just show me the answer'; e.onclick = () => { A.innerHTML = full(r) }; A.append(e) }
   }
   let lead = null;
   function week(S) {
     const W = [...new Set(S.map(r => r.w))].sort((a, b) => b - a), sel = $('pd-w'), draw = w => { lead = best(w, S); if (lead) card($('pd-lead'), lead, ask1); else $('pd-lead').innerHTML = '<p>No close decisions this week yet.</p>' };
-    sel.innerHTML = W.map(w => `<option value="${w}">Week ${w}${w === W[0] ? ', this week' : ''}</option>`).join(''); sel.onchange = () => draw(+sel.value); draw(W[0]); redo.push(() => draw(+sel.value));
+    sel.innerHTML = W.map(w => `<option value="${w}">Week ${w}${w === W[0] ? ', this week' : ''}</option>`).join(''); sel.onchange = () => draw(+sel.value); draw(W[0]); if (lead) $('pn-tease').textContent = `Week ${lead.w}. ${NM1(lead.me)}: ${low1(ask(lead))}`; redo.push(() => draw(+sel.value));
   }
   /* you make the call: choices coaches split on, newest week first */
   const hs = x => { let h = 7; for (const c of x) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h };
   function quiz(S, K) {
     const near = S.filter(r => r !== lead && !easy(r) && Math.abs(r.sd) <= 14 && (r.k !== 'p' || r.edge >= .003 && (r.dec?.dn === 4 || r.cost >= .003 || r.by === 'def' && r.gain >= 4 && r.dec?.dn > 1 && r.acc.dn === r.dn))).sort((a, b) => b.w - a.w || (b.k !== 'p') - (a.k !== 'p') || hs(a.id) - hs(b.id));
     const sets = { now: near, pts: [...S.filter(r => r.k !== 'p'), ...K.filter(r => r.se !== yr0)].filter(r => r !== lead && !easy(r) && Math.abs(r.sd) <= 21).sort((a, b) => hs(a.id) - hs(b.id)) };
-    let set = 'now', i = 0, n = 0, hit = 0; const Q = $('pq-c'), draw = () => { const p = sets[set]; if (!p.length) { Q.innerHTML = '<p>Real plays will show up here once the season starts.</p>'; return } card(Q, p[i % p.length], true, (ok, A) => { n++; if (ok) hit++; const d = document.createElement('p'); d.className = 'gap'; d.innerHTML = `<button type="button" class="pri">Next flag</button> <span class="mut">You are ${hit} of ${n}</span>`; d.firstChild.onclick = () => { i++; draw(); $('pd-v').scrollIntoView({ block: 'start' }) }; A.append(d) }) };
+    let set = 'now', i = 0, n = 0, hit = 0; const Q = $('pq-c'), draw = () => { const p = sets[set]; if (!p.length) { Q.innerHTML = '<p>Real plays will show up here once the season starts.</p>'; return } card(Q, p[i % p.length], true, (ok, A) => { n++; if (ok) hit++; const d = document.createElement('p'); d.className = 'gap'; d.innerHTML = `<button type="button" class="pri">Next flag</button> <span class="mut">You are ${hit} of ${n}</span>`; d.firstChild.onclick = () => { i++; draw(); scrollTo(0, 0) }; A.append(d) }) };
     seg('pq-k', [['now', 'Latest flags'], ['pts', 'Points on the board since 2015']], () => set, v => { set = v; i = 0; draw() }); draw();
   }
   /* where coaches and our model split */
@@ -144,17 +146,40 @@ window.FLAGS = (() => {
       c('They were stopped on 3rd down, with a flag. Push them back for another 3rd down?', 'How often defenses accepted instead of bringing up 4th down.', d4, `${d4.length} choices this season. The two options are only ${avg(d4)}% apart on average, so most of these are close.`) ;
   }
 const row = r => `<li><details data-r="${T.esc(r.id + r.k)}"><summary><b>${T.esc(NM1(r.me))}${ask1 ? `: ${low1(ask(r))}` : ` ${did(r)}`}</b>${ask1 ? '' : ` <b class="bad">−${pts(r.cost)}%</b>`}<span class="mut">${T.esc(r.foul)}. ${r.se === yr0 ? '' : r.se + ', '}${meta(r)}</span></summary><div class="cd"></div></details></li>`;
-  const opened = e => { const d = e.target; if (d.dataset?.r && d.open && !d.dataset.in) { d.dataset.in = 1; const r = L.find(x => x.id + x.k === d.dataset.r); card(d.querySelector('.cd'), r, ask1); d.querySelector('.cd>.mut')?.remove() } };
+  const opened = e => { const d = e.target; if (d.dataset?.r && d.open && !d.dataset.in) { d.dataset.in = 1; const r = L.find(x => x.id + x.k === d.dataset.r); card(d.querySelector('.cd'), r, ask1, d.closest('#pc-ls') ? tally(r) : null); d.querySelector('.cd>.mut')?.remove() } };
+  /* every coach, in team order. Not a ranking: one choice can be most of a season. Tap one for every choice */
+  let CO = [], co = null, score = {}, pick = 'all';
+  function coaches(S) {
+    const C = {}, seen = {}; for (const r of S) (C[r.me + '|' + r.c] ??= { tm: r.me, c: r.c, a: [] }).a.push(r);
+    CO = Object.values(C).sort((x, y) => x.tm.localeCompare(y.tm) || y.a.length - x.a.length); for (const c of CO) { const n = seen[c.tm] = (seen[c.tm] || 0) + 1; c.id = c.tm + (n > 1 ? '-' + n : ''); c.a.sort((x, y) => y.w - x.w || x.q - y.q || y.t - x.t) }
+    const force = a => a.filter(r => r.k === 'p' && r.by === 'off' && r.dec?.dn === 4);
+    $('pd-c').innerHTML = `<table class="tb ct"><thead><tr><th scope="col">Coach</th><th scope="col">Model agreed, or a toss-up</th><th scope="col">Accepted after a 3rd down stop</th></tr></thead><tbody>${CO.map(c => { const f = force(c.a); return `<tr data-c="${c.id}"><th scope="row"><button type="button" class="ln">${T.esc(c.c || NM1(c.tm))}</button><span class="mut sm">${T.esc(NM1(c.tm))}</span></th><td>${c.a.filter(r => r.cost < .01).length} of ${c.a.length}</td><td>${f.length ? `${f.filter(yes).length} of ${f.length}` : 'No chances'}</td></tr>` }).join('')}</tbody></table>`;
+    $('pd-c').onclick = e => { const r = e.target.closest('[data-c]'); if (r) open('coach-' + r.dataset.c) };
+    $('pc-f').onchange = e => { pick = e.target.value; list1() }; redo.push(() => { score = {}; if (co) one(co.id) }); if (cur.startsWith('coach-')) view(cur);
+  }
+  // one coach: every choice, newest week first
+  const BY = { all: ['Every choice', () => true], hard: ['Skip the obvious ones', r => !easy(r)], yes: ['Took the penalty', r => r.k !== 't' && yes(r)], no: ['Turned it down', r => r.k !== 't' && !yes(r)] };
+  function one(id) {
+    co = CO.find(c => c.id === id); if (!co) return false; const a = co.a, n = f => a.filter(BY[f][1]).length, p = a.filter(r => r.k === 'p'), pt = a.length - p.length, bad = a.filter(r => r.cost >= .01).length;
+    $('pc-n').textContent = `${co.c || NM1(co.tm)}, ${NM1(co.tm)}`;
+    $('pc-s').innerHTML = `We graded ${a.length} choices this season. He accepted ${p.filter(yes).length} penalties and declined ${p.length - p.filter(yes).length}${pt ? `, plus ${pt} with points on the board` : ''}. Our model disagreed by 1% or more on ${bad || 'none'}${bad ? '' : ' of them'}.`;
+    // taking or turning it down is the answer, so those lists only show with the answers on
+    if (ask1 && (pick === 'yes' || pick === 'no')) pick = 'all'; $('pc-f').innerHTML = Object.keys(BY).filter(k => !ask1 || k === 'all' || k === 'hard').map(k => `<option value="${k}">${BY[k][0]} (${n(k)})</option>`).join(''); $('pc-f').value = pick; list1(); return true;
+  }
+  const where = r => r.k === 'p' ? `${sp(r, r)}, ${low(r.foul)}` : r.k === 'f' ? `Good ${r.yl + 18}-yard field goal, flag on the defense` : r.k === 'x' ? 'Good extra point, flag on the defense' : 'Touchdown, flag on the defense';
+  function list1() {
+    const A = co.a.filter(BY[pick][1]);
+    $('pc-ls').innerHTML = A.map(r => `<li><details data-r="${T.esc(r.id + r.k)}"><summary><b>${T.esc(where(r))}</b><span class="mut">${ask1 ? '' : `<b class="${r.cost >= .01 ? 'bad' : ''}">${T.cap(did(r))}. ${r.cost >= .01 ? 'Model disagrees, −' + pts(r.cost) + '%' : r.edge < .01 ? 'Toss-up' : 'Model agrees'}</b><br>`}${meta(r)}</span></summary><div class="cd"></div></details></li>`).join('') || '<li class="gap">None this season.</li>'; told();
+  }
+  const told = () => { const v = Object.values(score), n = v.length, s = co.c ? co.c.split(' ').pop() : 'the coach'; $('pc-k').textContent = !ask1 ? '' : n ? `You: ${v.filter(x => x[0]).length} of ${n} with our model. ${T.cap(s)}: ${v.filter(x => x[1]).length} of ${n}. A toss-up counts for both.` : 'Tap a play and make the call.' };
+  function tally(r) { const f = ok => { score[r.id + r.k] = [ok, r.cost < .01]; told() }; f.skip = true; return f }
   function season() {
     const yr = yr0 = Math.max(...L.map(r => r.se)), S = L.filter(r => r.se === yr), p = S.filter(r => r.k === 'p'), t = S.filter(r => r.k === 't'), K = L.filter(r => r.k === 'f'), two = t.filter(r => r.ch === 'two').length, n = (a, x) => a.filter(r => r.cost >= x).length, avg = a => a.reduce((x, r) => x + r.edge, 0) / a.length;
     week(S); quiz(S, K); splits(S, K);
     const top = srt(S).filter(r => r.cost >= .008), fill = () => { $('pn-h').innerHTML = `We graded ${S.length} choices this season. ${n(S, .01)} gave up 1% or more of the team's chance to win, and ${n(S, .02)} gave up 2% or more. ${ask1 ? 'These cost the most. Tap one and see if you would have done better.' : 'Tap one to see it.'}`; $('pn-top').innerHTML = top.slice(0, 5).map(row).join(''); $('pn-l').innerHTML = top.slice(5).map(row).join(''); $('pf-l').innerHTML = srt(K).filter(r => r.cost >= .01).map(row).join('') };
     fill(); redo.push(fill); $('penalties').addEventListener('toggle', opened, true);
     const B = document.querySelectorAll('.askb button'), sw = () => { for (const b of B) b.ariaPressed = !!b.dataset.q === ask1 }; for (const b of B) b.onclick = () => { ask1 = !!b.dataset.q; T.put?.('quiz', ask1); sw(); redo.forEach(f => f()) }; sw();
-    // every coach, in team order. Not a ranking: one choice can be most of a season
-    const C = {}; for (const r of S) (C[r.me] ??= { c: {}, a: [] }).a.push(r), C[r.me].c[r.c] = (C[r.me].c[r.c] || 0) + 1;
-    const force = a => a.filter(r => r.k === 'p' && r.by === 'off' && r.dec?.dn === 4);
-    $('pd-c').innerHTML = `<table class="tb"><thead><tr><th scope="col">Coach</th><th scope="col">Model agreed, or a toss-up</th><th scope="col">Pushed them back on 3rd down</th></tr></thead><tbody>${Object.entries(C).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => { const f = force(v.a), g = v.a.filter(r => r.cost < .01).length; return `<tr><th scope="row">${T.esc(k)}<span class="mut sm">${T.esc(Object.entries(v.c).sort((a, b) => b[1] - a[1])[0][0])}</span></th><td>${g} of ${v.a.length}</td><td>${f.length ? `${f.filter(yes).length} of ${f.length}` : 'No chances'}</td></tr>` }).join('')}</tbody></table>`;
+    coaches(S);
     const tk = K.filter(r => r.ch === 'take'), one = K.filter(r => r.acc.dn === 1), four = K.filter(r => r.acc.dn === 4), res = x => tk.filter(r => r.res === x).length, td = res('Touchdown'), fg = res('Field goal'), kept = four.filter(r => r.ch === 'keep');
     $('pf-h').innerHTML = `<b>What teams have done.</b> Since 2015 we could grade ${K.length} of these. Teams took the points off ${tk.length} times and kept them ${K.length - tk.length} times. After taking them off, they scored a touchdown ${P0(td / tk.length)} of the time (${td}), another field goal ${P0(fg / tk.length)} (${fg}) and nothing ${P0((tk.length - td - fg) / tk.length)} (${tk.length - td - fg}).`;
     $('pf-h2').innerHTML = `<b>These matter more than usual.</b> The gap between the two choices averages ${(avg(K) * 100).toFixed(1)}% of win chance here, against ${(avg(p) * 100).toFixed(1)}% for an ordinary accept or decline. When the flag gave a new 1st down, teams took it ${one.filter(r => r.ch === 'take').length} of ${one.length} times. When it was still 4th down, they kept the 3 in ${kept.length} of ${four.length}, and ${n(kept, .02)} of those cost 2% or more of their win chance.`;
@@ -163,7 +188,7 @@ const row = r => `<li><details data-r="${T.esc(r.id + r.k)}"><summary><b>${T.esc
     $('penalties').addEventListener('click', e => { const b = e.target.closest?.('[data-gm]'); if (b) { const [w, tm] = b.dataset.gm.split('|'); T.game?.(w, tm) } });
   }
   async function init(t) {
-    T = t; $ = t.$; ask1 = t.get ? t.get('quiz', true) : true; for (const b of $('pd-nav').children) b.onclick = () => view(b.dataset.v, true); PENALTY.data = await get('downs.json');
+    T = t; $ = t.$; ask1 = t.get ? t.get('quiz', true) : true; for (const b of $('pd-nav').children) b.onclick = () => open(b.dataset.v); $('pd-bk').onclick = back; if (want && !CALC.includes(want)) { const v = want; want = null; go(v) } else sync(); addEventListener('popstate', sync); document.addEventListener('click', e => { const a = e.target.closest?.('a[href="/penalties"]'); if (a && !e.ctrlKey && !e.metaKey) { if (here()) history.replaceState(null, '', '/penalties'); view('home') } }); PENALTY.data = await get('downs.json');
     const slide = (id, st, key, fn, f) => { const e = $(id), o = $(id + '-o'), set = () => { e.value = st[key]; o.textContent = f(st[key]) }; e.oninput = () => { st[key] = +e.value; set(); fn() }; set(); return set };
     const TABS = [['td', 'A touchdown'], ['fg', 'A made field goal'], ['any', 'Any other play']]; let tab = 'fg'; const showTab = v => { tab = v; for (const [k] of TABS) $('pc-' + k).hidden = k !== v }; const draw = () => { seg('pc-t', TABS, () => tab, showTab); showTab(tab) }; draw(); goTab = v => { tab = v; draw() }; if (want) { const v = want; want = null; go(v) }
     const c = () => choice(), Q = [1, 2, 3, 4].map(x => [x, x]), gain = v => v < 0 ? 'Loss of ' + -v : v === 0 ? 'No gain' : v;
@@ -179,21 +204,36 @@ const row = r => `<li><details data-r="${T.esc(r.id + r.k)}"><summary><b>${T.esc
   }
   // one penalty choice on the Live page. Tap it for both options
   const FL = { p: r => `${r.ch === 'accept' ? 'accepted' : 'declined'} ${/^[AEIOU]/.test(r.foul) ? 'an' : 'a'} ${r.foul.toLowerCase().replace(/^(offensive|defensive) /, '')} penalty`.replace(/ an? (offside|holding|pass interference|ineligible|illegal|tripping|too many)/, ' $1').replace(/^(\w+) (.*?) penalty$/, '$1 the $2 penalty'), f: r => r.ch === 'take' ? 'took 3 points off the board' : 'kept the 3 with a flag on the kick', x: r => r.ch === 'take' ? 'took the extra point off to go for 2' : 'kept the extra point with a flag on it', t: r => r.ch === 'two' ? 'went for 2 after a flag on the touchdown' : 'kicked after a flag on the touchdown' };
-  function live(r, helpers, open, toggle) {
+  const LP = {};
+  function live(r, helpers, open, toggle, quiz) {
     T ??= helpers; // the Live page can need these before the penalties page has been opened
     const b = document.createElement('button'), d = document.createElement('div'), box = document.createElement('div'), sd = r.k === 'p' && r.by === 'off' ? -r.sd : r.sd, N = { p: ['Accept', 'Decline'], f: ['Take them off', 'Keep the 3'], x: ['Go for 2', 'Keep the point'], t: ['Go for 2', 'Kick'] }[r.k];
     const tag = r.late ? 'Late, not graded' : r.cost >= .02 ? 'Model disagrees, −' + pts(r.cost) : r.edge < .02 ? 'Toss-up' : 'Model agrees'; b.type = 'button'; b.className = 'call'; b.ariaExpanded = open; b.dataset.p = r.id;
     b.innerHTML = `<b>${T.esc(r.me)}: ${T.esc(FL[r.k](r))}</b><span class="r ${r.late || (r.cost < .02 && r.edge < .02) ? '' : r.cost >= .02 ? 'bad' : 'good'}">${tag}</span><span class="mut">${T.esc(r.g)}. ${T.esc(T.cap(T.sc(sd)))}, ${T.mmss(r.t)} left in Q${r.q}</span><span class="r mut">Penalty</span>`;
+    if (quiz && !r.late) {
+      const me = LP[r.id + r.k]; if (!me) { b.innerHTML = `<b>${T.esc(r.me)}: ${T.esc(low1(ask(r)))}</b><span class="r">Your call?</span><span class="mut">${T.esc(r.g)}. ${T.esc(T.cap(T.sc(sd)))}, ${T.mmss(r.t)} left in Q${r.q}</span><span class="r mut">Penalty</span>` }
+      d.className = 'lp'; d.hidden = !open; if (me) d.innerHTML = full(r, me); else { card(d, r, true, Object.assign(() => { }, { skip: true })); d.querySelector('h3')?.remove(); d.addEventListener('click', e => { const x = e.target.closest('.pk2 button'); if (x) LP[r.id + r.k] = x.dataset.v }) }
+      b.onclick = () => { d.hidden = !d.hidden; b.ariaExpanded = !d.hidden; toggle(r.id, !d.hidden) }; box.append(b, d); return box;
+    }
     const sp = (x, tm) => T.esc(dd(x).replace(/own (\d+)/, `${r.tm} $1`).replace(/opp\. (\d+)/, `${r.op} $1`)), sit = r.k === 'p' ? `${sp(r)}. The play ${r.gain < 0 ? 'lost ' + -r.gain : r.gain ? 'gained ' + r.gain : 'gained nothing'}.` : r.k === 'f' ? `${sp(r)}. The ${r.yl + 18}-yard field goal was good.` : r.k === 'x' ? 'The extra point was good.' : 'The touchdown counted.';
     const opt = r.k === 'p' ? `Accepting meant ${sp(r.acc)}. Declining meant ${r.dec ? sp(r.dec) : 'the touchdown stands'}.` : r.k === 'f' ? `Taking them off meant ${sp(r.acc)}. Keeping them meant ${T.sc(r.sd + 3)}.` : r.k === 'x' ? 'Taking the point off meant going for 2 from the 1.' : 'They could kick from about the 7 or go for 2 from the 1.';
     d.className = 'lp'; d.hidden = !open; d.innerHTML = `<p>${sit} ${T.esc(r.foul)} on ${T.esc(r.k === 'p' && r.by === 'off' ? r.tm : r.op)}. ${opt}</p>` + (r.late ? '<p class="gap">We do not grade flags in the last 40 seconds of a half. Runoffs and the clock can decide more than the yards.</p>' : `${bar(N[0], r.A, 'go')}${bar(N[1], r.B, 'fg')}<p class="gap">Our model ${r.edge < .01 ? 'calls it a toss-up, leaning toward' : 'suggests'} ${{ accept: 'accepting', decline: 'declining', two: 'going for 2', kick: 'kicking', take: r.k === 'f' ? 'taking the 3 off' : 'going for 2', keep: r.k === 'f' ? 'keeping the 3' : 'keeping the point' }[r.best]}.</p>`) + '<p class="gap"><a href="/penalties">More penalty decisions</a></p>';
     b.onclick = () => { d.hidden = !d.hidden; b.ariaExpanded = !d.hidden; toggle(r.id, !d.hidden) }; box.append(b, d); return box;
   }
-  // the menu at the top of the page. Each feature opens on its own, and has its own link
-  const VW = ['week', 'quiz', 'calc', 'season', 'coach', 'rules'], CALC = ['td', 'fg', 'any'];
-  function view(v, link) { for (const x of VW) { const e = document.getElementById('pv-' + x); if (e) e.hidden = x !== v } for (const b of document.querySelectorAll('#pd-nav button')) b.ariaPressed = b.dataset.v === v; if (link && location.pathname.includes('penalties')) history.replaceState(null, '', '#flag-' + v) }
+  // the section opens on a home page of six buttons. Each feature takes over the page, with a way back
+  const VW = ['week', 'quiz', 'calc', 'season', 'coach', 'rules'], CALC = ['td', 'fg', 'any'], here = () => location.pathname.includes('penalties'); let cur = 'home';
+  function view(v) {
+    let c = v.startsWith('coach-') && v.slice(6); if (c && L && !one(c)) c = false, v = 'coach'; cur = v; const top = c ? 'coach' : v;
+    $('pd-home').hidden = v !== 'home'; $('pd-bk').hidden = v === 'home'; $('pd-bk').textContent = c ? 'Every coach' : 'Penalty Decisions';
+    for (const x of VW) $('pv-' + x).hidden = x !== top; $('pc-l').hidden = !!c; $('pc-d').hidden = !c;
+  }
+  const url = v => v === 'home' ? location.pathname : location.pathname + '#flag-' + v;
+  function open(v) { if (here()) history.pushState({ pd: 1 }, '', url(v)); view(v); scrollTo(0, 0) }
+  function back() { if (here() && history.state?.pd) return history.back(); const v = cur.startsWith('coach-') ? 'coach' : 'home'; if (here()) history.replaceState(null, '', url(v)); view(v); scrollTo(0, 0) }
+  const norm = v => { if (v === 'real') v = 'season'; if (CALC.includes(v)) { if (goTab) goTab(v); else want = v; v = 'calc' } return VW.includes(v) || v.startsWith('coach-') ? v : 'home' };
+  const sync = () => { if ($ && here()) view(norm(location.hash.startsWith('#flag-') ? location.hash.slice(6) : 'home')) };
   // links from the front page open the right one
   let goTab = null, want = null;
-  function go(v) { if (v === 'real') v = 'season'; if (CALC.includes(v)) { if (goTab) goTab(v); else want = v; v = 'calc' } if (VW.includes(v)) view(v); document.getElementById('pd-v')?.scrollIntoView({ block: 'nearest' }) }
+  function go(v) { if (!$) { want = v; return } if (here()) history.replaceState(history.state, '', url(v)); view(norm(v)); scrollTo(0, 0) }
   return { init, live, go };
 })();

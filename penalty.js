@@ -76,8 +76,8 @@
     const G = root.ENGINE.game({ a: r.a, fix: 1, spread: r.spread, total: r.total, home: r.home, outdoors: r.out, recv2h: r.recv, pt: r.pt, dt: r.dt }); let v; r.me = r.tm;
     if (r.k === 'p') { v = flag(G, r, r.gain, { by: r.by, yds: r.yds, first: r.first }, r.at); const w = x => r4(r.by === 'off' ? 1 - x : x); r.acc = v.acc; r.dec = v.dec; r.A = w(v.A); r.B = w(v.B); if (r.by === 'off') r.me = r.op; r.best = v.best; }
     else if (r.k === 'f') { v = fieldgoal(G, r, r.yds, r.first, r.ko, r.at); r.acc = v.acc; r.A = r4(v.take); r.B = r4(v.keep); r.best = v.best; }
-    else if (r.k === 'x') { v = during(G, r, r.yds); r.A = r4(v.go); r.B = r4(v.keep); r.best = v.best === 'two' ? 'take' : 'keep'; }
-    else { v = touchdown(G, r); r.A = r4(v.go); r.B = r4(v.kick); r.best = v.best; }
+    else if (r.k === 'x') { v = during(G, r, r.yds); r.A = r4(v.go); r.B = r4(v.keep); r.sw = r4(.08 * (v.w2 - v.w0)); r.best = v.best === 'two' ? 'take' : 'keep'; }
+    else { v = touchdown(G, r); r.A = r4(v.go); r.B = r4(v.kick); r.sw = r4(.08 * (v.w2 - v.w0)); r.best = v.best; }
     r.edge = r4(Math.abs(r.A - r.B)); r.cost = r.ch === r.best ? 0 : r.edge; return r;
   }
   root.PENALTY = { grade, table, flag, touchdown, during, fieldgoal, convert, ONE, START, set data(x) { D = x }, get data() { return D } };
