@@ -38,6 +38,14 @@
       if (!a.live) continue; const tE = Math.max(0, a.t - dur(a)), to = b.k === 'timeout' ? b : null, c = to ? P[i + 2] : b; if (!c || (to && !to.by) || c.q !== a.q || c.tm !== a.tm || !(c.dn > 0) || c.k === 'other') continue;
       // the clock on the wall has to agree with the clock on the scoreboard, or something stopped play
       const wall = b.w != null && a.w != null ? b.w - a.w : null, ran = a.t - b.t, clean = wall == null ? !!opt.trust : Math.abs(wall - ran) <= 8;
+      // before halftime: the defense got its stop, a punt is coming, and it let the clock run with timeouts left. halfclock.js grades it
+      if (a.q === 2 && a.dn === 3 && c.k === 'punt' && !to && clean && !(a.gain >= a.ytg) && a.t >= 45 && tE <= 119 && tE - c.t >= 20 && root.HALF) {
+        const de = other(a.tm), n = a.to[de], nx = P.slice(i + 2, i + 6).find(x => x.q === 2 && x.tm === de && x.dn > 0); if (n > 0 && Math.abs(sd) <= 24) {
+          const o = { ...side(de), sd: -sd, end: Math.round(tE), next: c.t, to: n, dto: a.to[a.tm], ...(nx ? { yl: nx.yl } : { py: c.yl }) }, z = calc('h' + c.id, () => { const q = root.HALF.choose(o), f = x => x && { any: r4(x.any), opp: r4(x.opp), t: x.t, to: x.to, v: r4(x.v) }; return { A: q.A, B: q.B, use: f(q.use), wait: f(q.wait), sit: r4(q.sit), yl: q.yl } });
+          const mine = P.slice(0, i).filter(x => x.tm === de && (x.k === 'run' || x.k === 'pass') && !x.pen);
+          add({ k: 'let', id: G.id + '-' + c.id + '-h', tm: de, op: a.tm, q: 2, t: o.end, next: c.t, ran: Math.round(tE - c.t), sd: -sd, n, m: o.dto, recv: o.recv, use: z.use, wait: z.wait, sit: z.sit, yl: z.yl, form: [mine.reduce((s, x) => s + (x.gain || 0), 0), mine.length], A: r4(z.A), B: r4(z.B), cost: r4(Math.max(0, z.A - z.B)), wall: b.wall });
+        }
+      }
       const drive = sd <= 0 && sd >= -16 || a.q === 2 && Math.abs(sd) <= 16;
       if (drive && tE <= 75 && tE >= 5 && a.yl - (a.gain || 0) <= 65) {
         const n = a.to[a.tm], o = side(a.tm), D = () => root.CLOCK.drive({ ...o, q: a.q, sd, dt: a.to[other(a.tm)] }), t = Math.round(tE), typ = root.CLOCK.T.hurry(tE), base = { tm: a.tm, op: other(a.tm), q: a.q, sd, dn: c.dn, ytg: c.ytg, yl: c.yl, n, end: t, wall: b.wall };
@@ -96,7 +104,7 @@
     const out = [];
     for (const m of A) {
       if (m.k === 'def') { const L = m.L.filter(x => x.t <= 300 || x.to); if (!L.length) continue; const cost = r4(L.reduce((s, x) => s + x.cost, 0)), ask = L.filter(SPLIT).sort((x, y) => Math.abs(y.A - y.B) - Math.abs(x.A - x.B))[0]; if (ask || cost >= .01) out.push({ ...m, L, cost, t: L[0].t, ask: ask ? L.indexOf(ask) : null }) }
-      else if (['slow', 'late', 'bill', 'run'].includes(m.k) && m.cost >= .01) out.push(m);
+      else if (m.k === 'let' || ['slow', 'late', 'bill', 'run'].includes(m.k) && m.cost >= .01) out.push(m);
     }
     return out;
   }

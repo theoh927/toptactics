@@ -242,3 +242,4 @@ main>section{scroll-margin-top:300px}
 .hb-v .big{font:700 42px/1.05 "Barlow Condensed",Barlow,sans-serif;margin:2px 0 8px}.hb-v .pq .big{font-size:32px;margin-top:8px}.hb-v>div>.sh:first-child{margin:4px 0 10px!important}.hb-v .who{margin:14px 0 10px}.hb-v .pq .seg{margin-top:14px}.tpc td{white-space:nowrap}.stb .seg{margin:10px 0 16px}
 @media(max-width:760px){.hb-v .big{font-size:36px}.hb-v .pq .big{font-size:28px}}
 #lst .pnav button:first-child{grid-column:1/-1}
+.hft{margin-top:14px}.hft td .sm{display:block;font-weight:400}#hs-l li{grid-template-columns:54px minmax(0,1fr) auto}

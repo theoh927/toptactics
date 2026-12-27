@@ -1,0 +1,3 @@
+// The times a defense let the clock run before a punt, graded once. Writes halfclock.json (2018 to Week 16, 2026). Refresh once a year
+global.window=globalThis;const fs=require('fs');for(const f of ['model.js','engine.js','halfclock.js'])(0,eval)(fs.readFileSync(f,'utf8'));
+const h=JSON.parse(fs.readFileSync(process.argv[2]));h.list=h.list.filter(x=>x.yl).map(x=>{const c=HALF.choose(x);return{...x,A:+c.A.toFixed(4),B:+c.B.toFixed(4)}}).sort((a,b)=>(b.A-b.B)-(a.A-a.B));fs.writeFileSync('halfclock.json',JSON.stringify(h));for(const x of h.list)console.log(x.y,x.w,x.tm,x.op,x.end,x.to,x.dto,x.sd,((x.A-x.B)*100).toFixed(1),x.got.join('-'))
