@@ -53,18 +53,19 @@ for i,r in d[d.down.isin([1,2,3])&d.desc.str.contains('penalty on',case=False,na
     if by=='off': y=10 if foul in TEN else 5 if foul in FIVE else 0;first=0
     else: y,first=DEF.get(foul,(0,0))
     if not y: no('other foul');continue
-    if foul in('Offensive Holding','Tripping','Illegal Use of Hands') and r['pass']!=1 and not re.search('pass|sacked|scramble',s): no('run, spot of foul unknown');continue
+    run=foul in('Offensive Holding','Tripping','Illegal Use of Hands') and r['pass']!=1 and not re.search('pass|sacked|scramble',s) # penalties.js keeps these only when the choice was close
     if what.startswith(('off','sup','Off','Sup')): continue
     if r.qtr in(2,4) and r.quarter_seconds_remaining<=LAST: no('clock');continue
     g=gained(s) if what!='declined' else (None if (r.touchdown==1 or r.interception==1 or r.fumble==1 or pd.isna(r.yards_gained)) else int(r.yards_gained))
     if g is None: no('score, turnover or unclear');continue
     if r.down==1 and r.yardline_100<=20: no('1st down near the goal, too few plays to judge');continue
     b=dict(base(r),**extra(r));b.update(k='p',dn=int(r.down),ytg=int(r.ydstogo),yl=int(r.yardline_100),gain=g,by=by,foul=foul,yds=y,first=first,ch='decline' if what=='declined' else 'accept')
+    if run: b['run']=1
     if b['ch']=='accept':
         n=d.loc[i+1:i+4];n=n[n.down.notna()]
         if not len(n) or n.iloc[0].posteam!=r.posteam: no('next play unclear');continue
         n=n.iloc[0]
-        if by=='off' and int(n.down)!=int(r.down): no('next play unclear');continue
+        if by=='off' and int(n.down)!=int(r.down) and not(run and int(n.down)==1): no('next play unclear');continue # a hold far enough down the field can still leave a 1st down
         b['at']=dict(dn=int(n.down),ytg=int(n.ydstogo),yl=int(n.yardline_100))
     out.append(b)
 # personal fouls on a touchdown: the scoring team kicks from about the 7 or goes for 2 from the 1
