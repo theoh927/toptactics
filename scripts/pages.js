@@ -1,7 +1,7 @@
 // Builds every page of the site from src/app.html. Run from the project folder after the data is ready:  node scripts/pages.js
 // Each page gets its own address, title and description, and only its own section, so search engines see one topic per page.
 const fs=require('fs'),crypto=require('crypto'),SITE='https://thetoptactics.com';
-const src=fs.readFileSync('src/app.html','utf8'),T=JSON.parse(fs.readFileSync('src/pages.json')),TEAM=require('../team.js'),TP=JSON.parse(fs.readFileSync('teampages.json'));
+const INFO=require('../info.js'),src=fs.readFileSync('src/app.html','utf8').replace(/\[\[i:(\w+)\]\]/g,(m,k)=>INFO.at(k)).replace(/\[\[page:(\w+)\]\]/g,(m,k)=>INFO.page(k)),T=JSON.parse(fs.readFileSync('src/pages.json')),TEAM=require('../team.js'),TP=JSON.parse(fs.readFileSync('teampages.json'));
 const esc=s=>String(s).replace(/&(?!#?\w+;)/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),plain=h=>h.replace(/<[^>]+>/g,' ').replace(/&times;/g,'x').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim();
 const ver=f=>crypto.createHash('md5').update(fs.readFileSync(f)).digest('hex').slice(0,8);
 const mi=src.indexOf('<main class="w">')+'<main class="w">'.length,fi=src.indexOf('<footer',mi),main=src.slice(mi,fi),first=main.indexOf('<section '),lead=main.slice(0,first);

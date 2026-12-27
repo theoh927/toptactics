@@ -7,7 +7,7 @@
     const n = D.acc.now.go, N = D.n.toLocaleString('en-US');
     return `<section id="home" hidden>
 <div class="hero"><p class="ht">Think one play ahead</p>
-<p class="hl">What NFL teams should do, what they really did, and why. No math needed.</p>
+<p class="hl">What NFL teams should do, what they really did, and why. No math needed.</p><div class="pdh hq">${INFO.page('home', 'What is this site?')}</div>
 <a id="h-live" href="/live"><span class="hk">Live</span><b>Every big decision, graded as it happens</b><span class="hd">4th downs, kicks, punts, 2-point tries and penalties</span><i>Open Live</i></a></div>
 <div class="sheet">${box('g', 'Make the call', 'Real plays. You decide first', [['/calls', 'This season\'s plays', `${N} real decisions`], ['/live', 'Call it live', 'During games, before the coach decides'], ['/record', 'Your record', 'How your picks compare with the coaches']])
 }${box('b', 'Decision tools', 'Any score, clock and spot', [['/fourth-down', '4th down', 'Go for it, kick or punt'], ['/learn/twoguide', 'After a touchdown', 'Kick it or go for 2'], ['/overtime', 'Overtime', 'Who should want the ball first'], ['/end-of-half', 'End of a half', 'Run or throw, kneel, or push to score']])
