@@ -5,8 +5,9 @@ const NOW=JSON.parse(fs.readFileSync('data/penalties.json')),R=[...NOW,...JSON.p
 D.season=NOW[0]?.se;
 // this season uses our number, like every other grade on the site. Past field goals do not have the details it needs
 for(const r of R){if(r.se===D.season){r.a=OURS.inputs({...r,k:'4'},D)}P.grade(r);for(const k of['po','pd','qn','bk','kw','h','rn'])delete r[k];r.c=r.k==='p'&&r.by==='off'?r.cd:r.cp;delete r.cp;delete r.cd;delete r.at}
-// a hold on a run is nearly always an easy accept, so it only counts when the two choices were within 3%. The gap decides, never what the coach did
-const runs=R.filter(r=>r.run),kept=runs.filter(r=>r.edge<.03);for(const r of runs)if(r.edge>=.03)R.splice(R.indexOf(r),1);console.log(`holding on runs: ${kept.length} of ${runs.length} close enough to grade`);
+// obvious choices, a gap of 3% or more, stay off the penalties page. They are marked (ob) and kept in the file for the pages that count everything.
+// If a coach ever gets one wrong it is not marked, so a big mistake always shows
+for(const r of R)if(r.k==='p'&&r.edge>=.03&&!r.cost)r.ob=1;console.log(`${R.filter(r=>r.ob).length} obvious choices left off the page`);
 // past field goals only need a few fields
 const keep=r=>r.se===NOW[0]?.se?r:Object.fromEntries(['se','id','w','g','tm','op','me','q','t','sd','k','foul','dn','ytg','yl','ch','acc','A','B','best','edge','cost','res'].filter(k=>r[k]!==undefined).map(k=>[k,r[k]]));
 fs.writeFileSync('penalties.json','[\n'+R.map(r=>JSON.stringify(keep(r))).join(',\n')+'\n]');
