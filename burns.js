@@ -65,7 +65,7 @@ window.BURNS = (() => {
   const done = new Set(); let sort = 'cost', kind = 'all', shown = 6, quiz = true;
   const KIND = { all: () => 1, rp: m => m.k === 'rp', def: m => m.k === 'def', bill: m => m.k === 'bill', slow: m => ['slow', 'late', 'run'].includes(m.k) };
   function list() {
-    const L = C.list.filter(KIND[kind]).sort((a, b) => sort === 'cost' ? b.cost - a.cost : b.w - a.w || b.cost - a.cost), q = L.filter(m => m.ask != null).length; $('ck-l').replaceChildren(...L.slice(0, shown).map(m => card(m, { quiz, done }))); $('ck-m').hidden = L.length <= shown;
+    const L = C.list.filter(KIND[kind]).sort((a, b) => sort === 'cost' ? b.cost - a.cost : b.w - a.w || b.cost - a.cost), q = L.filter(m => m.ask != null).length; if (window.GUARD?.has('clock')) { $('ck-l').replaceChildren(); $('ck-m').hidden = true; $('ck-n').textContent = 'We are double-checking our clock calls. They will be back soon.'; return } $('ck-l').replaceChildren(...L.slice(0, shown).map(m => card(m, { quiz, done }))); $('ck-m').hidden = L.length <= shown;
     $('ck-n').textContent = `${L.length} calls through week ${C.week}.${quiz && q ? ' You go first when teams are split on what to do.' : ''}`;
   }
   // what defenses do late, against what wins

@@ -12,10 +12,15 @@
   const zone = y => y > 20 ? 0 : y > 10 ? 1 : 2;
   function convert(dn, t, y) { const b = D[dn][zone(y)].b, d = Math.min(t, 30); return logis(b[0] + b[1] * Math.log(d) + b[2] * d / 10 + b[3] * (y <= 20 ? y / 100 : 0) + b[4] * Math.max(d - 10, 0) / 10 + b[5] * Math.max(d - 15, 0) / 10) }
   // G: a game from ENGINE.game for the team with the ball. Win chance for that team on any down
+  // 1st and 2nd down with more than 10 to go is worth a little more to the offense than we said: by up to 0.9% on 1st & 20 and 1.6% on 2nd & 20. Tested on 254,000 plays since 2015: learned on 2015 to 2021,
+  // and closer on 2022 to 2025 for both points and wins. The same idea near the goal line and on 3rd down did not help, so it is left out. Not used in the last 5 minutes of a half, where it was not tested
+  const LONG = { 1: [.009, .0031], 2: [.0077, .0081] };
+  const off = (dn, t, y) => { const c = LONG[dn], L = cl((t - 10) / 10, 0, 1); return c && L ? L * (c[0] + c[1] * cl((40 - y) / 10, 0, 1)) : 0 };
   function table(G) {
+    const swing = new Map(), much = (q, t, sd) => { const k = [q, t, sd].join(); if (!swing.has(k)) { const [h, g] = clock(q, t), v = yl => G.value({ own: true, yl, sd, h, g, q }); swing.set(k, cl((v(30) - v(70)) / .0718, 0, 1.25) * cl((h - 300) / 300, 0, 1)) } return swing.get(k) };
     const memo = new Map(), used = h => h <= 120 ? 8 : 27, clock = (q, t) => { const h = q % 2 ? t + 900 : t; return [h, q <= 2 ? h + 1800 : h] };
     function down(s, top) { // { q, t, sd, dn, ytg, yl }
-      const yl = cl(Math.round(s.yl), 1, 99), ytg = cl(Math.round(s.ytg), 1, yl), t = Math.max(1, s.t), k = [s.q, t, s.sd, s.dn, ytg, yl, top && s.dn === 1 ? 1 : 0].join(), hit = memo.get(k); if (hit !== undefined) return hit;
+      const yl = cl(Math.round(s.yl), 1, 99), ytg = cl(Math.round(s.ytg), 1, yl), t = Math.max(1, s.t), k = [s.q, t, s.sd, s.dn, ytg, yl, top ? 1 : 0].join(), hit = memo.get(k); if (hit !== undefined) return hit;
       const [h, g] = clock(s.q, t); let w;
       if (s.dn === 1) {
         // the site's model knows field position on 1st down, not distance. Anything but 1st & 10 is worked out play by play, then lined up with it
@@ -25,6 +30,7 @@
       }
       else if (s.dn === 4) { const r = G.fourth({ q: s.q, t, ytg, yl: Math.min(yl, 98), sd: s.sd }); w = Math.max(r.go, r.fg, r.punt ?? 0); w -= LESS * 4 * w * (1 - w) }
       else w = play({ ...s, t }, ytg, yl, h, g);
+      const o = top && off(s.dn, ytg, yl); if (o) w = cl(w + o * much(s.q, t, s.sd), .0001, .9999);
       memo.set(k, w); return w;
     }
     function play(s, ytg, yl, h, g) {
@@ -72,6 +78,11 @@
   // grade a real choice. k: p accept or decline, f made field goal, x good extra point, t foul on a touchdown. The team that was fouled chooses
   // A: accept, take the points off or go for 2. B: decline, keep the points or kick. Win chances for the team that chooses
   const r4 = x => +x.toFixed(4);
+  // some choices need no model. One spot beats another if the offense is at least as good on the down, the distance and the field, or already has the 1st down the other one still needs
+  const beats = (x, y) => x.yl <= y.yl && (x.dn !== y.dn || y.ytg - x.ytg > 2 || y.yl - x.yl > 2) && (x.dn === 1 && x.yl <= y.yl - y.ytg || x.dn <= y.dn && x.ytg <= y.ytg && (x.dn < y.dn || x.ytg < y.ytg || x.yl < y.yl));
+  const plain = (acc, dec, by) => !dec ? by === 'off' ? 'accept' : 'decline' : beats(acc, dec) ? by === 'off' ? 'decline' : 'accept' : beats(dec, acc) ? by === 'off' ? 'accept' : 'decline' : '';
+  // the same choice in a tied game in the 2nd quarter. When a game is already decided nothing moves the chance to win, so this is how we tell an easy choice from a close one
+  let EV; const even = (acc, dec, by) => { EV ??= table(root.ENGINE.game({ fix: 1, spread: 0, total: 45, home: .5, outdoors: true, recv2h: false, pt: 3, dt: 3, a: { b: 1 } })); const v = x => EV({ q: 2, t: 600, sd: 0, dn: x.dn, ytg: x.ytg, yl: x.yl }, true), d = v(acc) - v(dec); return by === 'off' ? -d : d };
   const HOLD = /^(Offensive Holding|Tripping|Illegal Use of Hands)$/;
   function grade(r) {
     const G = root.ENGINE.game({ fix: 1, spread: r.spread, total: r.total, home: r.home, outdoors: r.out, recv2h: r.recv, pt: r.pt, dt: r.dt, a: r.a || (r.se && r.se < 2025 ? null : { b: 1 }) }); let v; r.me = r.tm;
@@ -81,8 +92,9 @@
     else if (r.k === 'f') { v = fieldgoal(G, r, r.yds, r.first, r.ko, r.at); r.acc = v.acc; r.A = r4(v.take); r.B = r4(v.keep); r.best = v.best; }
     else if (r.k === 'x') { v = during(G, r, r.yds); r.A = r4(v.go); r.B = r4(v.keep); r.sw = r4(.08 * (v.w2 - v.w0)); r.best = v.best === 'two' ? 'take' : 'keep'; }
     else { v = touchdown(G, r); r.A = r4(v.go); r.B = r4(v.kick); r.sw = r4(.08 * (v.w2 - v.w0)); r.best = v.best; }
+    if (r.k === 'p') { const p = plain(r.acc, r.dec, r.by); if (r.dec) r.ev = r4(even(r.acc, r.dec, r.by)); if (p) { r.sure = 1; if (r.best !== p) { r.best = p; r.A = r.B = Math.max(r.A, r.B) } } }
     r.edge = r4(Math.abs(r.A - r.B)); r.cost = r.ch === r.best ? 0 : r.edge; return r;
   }
-  root.PENALTY = { grade, table, flag, touchdown, during, fieldgoal, convert, ONE, START, set data(x) { D = x }, get data() { return D } };
+  root.PENALTY = { even, plain, grade, table, flag, touchdown, during, fieldgoal, convert, ONE, START, set data(x) { D = x }, get data() { return D } };
   if (typeof module !== 'undefined') module.exports = root.PENALTY;
 })(typeof window === 'undefined' ? globalThis : window);
