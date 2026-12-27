@@ -73,14 +73,14 @@
   // both, wired to a real game. g: { spread, total, home, out, recv, dt } for the team with the ball, sd its margin, q its quarter
   const r5 = (x, k) => Math.round(x / k) * k;
   function trail(g) { // g: from the leader's side. dn: defense's timeouts come in as n
-    const E = {}, G = n => E[n] ||= root.ENGINE.game({ spread: g.spread, total: g.total, home: g.home, outdoors: !!g.out, recv2h: false, pt: g.on ?? 2, dt: n }), M = new Map(), mem = (k, f) => { let v = M.get(k); if (v === undefined) M.set(k, v = f()); return v };
+    const E = {}, G = n => E[n] ||= root.ENGINE.game({ spread: g.spread, total: g.total, home: g.home, outdoors: !!g.out, recv2h: false, pt: g.on ?? 2, dt: n, quick: root.CLOCK.quick }), M = new Map(), mem = (k, f) => { let v = M.get(k); if (v === undefined) M.set(k, v = f()); return v };
     const near = t => t > 60 ? r5(t, 5) : t > 20 ? r5(t, 3) : Math.max(0, Math.round(t)), ball = (t, yl, n, sd) => { t = near(t); yl = Math.max(1, Math.min(99, r5(yl, 5))); return mem(`b${t},${yl},${n},${sd}`, () => 1 - G(n).value({ own: false, yl, sd, h: t, g: t, q: 4 })) };
     return lead({ end: { over: g.sd > 0 ? 0 : .5, ball: (t, yl, n) => ball(t, yl, n, -g.sd), first: (t, yl, n) => t <= 0 ? (g.sd > 0 ? 0 : .5) : mem(`1${t = near(t)},${yl = Math.max(1, Math.min(99, r5(yl, 5)))},${n}`, () => 1 - G(n).value({ own: true, yl, sd: g.sd, h: t, g: t, q: 4 })), td: (t, n) => mem(`t${t = near(t)},${n}`, () => { const r = G(n).two({ q: 4, t: Math.max(1, t), sd: g.sd + 6 }); return 1 - Math.max(r.go1, r.go2) }),
       fourth: (t, yl, ytg, n) => mem(`f${t = Math.max(1, near(t))},${yl = Math.max(1, Math.min(98, r5(yl, 4)))},${ytg = Math.min(yl, ytg > 10 ? r5(ytg, 5) : ytg)},${n}`, () => { const r = G(n).fourth({ q: 4, t, ytg, yl, sd: g.sd }); return 1 - Math.max(r.go, r.fg, r.punt ?? 0) }) } });
   }
   // the team with the ball trying to score before the end of a half. g: { q: 2 or 4, sd, spread, total, home, out, recv, dt } from its side
   function drive(g) {
-    const E = {}, G = n => E[n] ||= root.ENGINE.game({ spread: g.spread, total: g.total, home: g.home, outdoors: !!g.out, recv2h: !!g.recv, pt: n, dt: g.dt ?? 2 }), M = new Map(), mem = (k, f) => { let v = M.get(k); if (v === undefined) M.set(k, v = f()); return v };
+    const E = {}, G = n => E[n] ||= root.ENGINE.game({ spread: g.spread, total: g.total, home: g.home, outdoors: !!g.out, recv2h: !!g.recv, pt: n, dt: g.dt ?? 2, quick: root.CLOCK.quick }), M = new Map(), mem = (k, f) => { let v = M.get(k); if (v === undefined) M.set(k, v = f()); return v };
     const near = t => t > 60 ? r5(t, 6) : t > 15 ? r5(t, 4) : Math.max(0, Math.round(t)), V = (t, yl, sd, n) => mem(`${t = near(t)},${yl = yl === 69 ? 69 : Math.max(1, Math.min(99, r5(yl, 6)))},${sd},${n}`, () => g.q === 4 && t <= 0 ? (sd > 0 ? 0 : sd < 0 ? 1 : .5) : G(n).value({ own: false, yl, sd, h: t, g: g.q <= 2 ? t + 1800 : t, q: g.q }));
     return solve({ fg: root.MODEL.fg[g.out ? '11' : '01'], end: { td: (t, n) => mem(`t${t = near(t)},${n}`, () => { const r = G(n).two({ q: g.q, t: Math.max(1, t), sd: g.sd + 6 }); return Math.max(r.go1, r.go2) }), fg: (t, n) => V(t, 69, -g.sd - 3, n), lost: (t, yl, n) => V(t, yl, -g.sd, n), over: n => V(0, 69, -g.sd, n) } });
   }
