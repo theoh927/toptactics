@@ -178,6 +178,8 @@ function match(s,c){const y=Math.min(s.ytg,s.yl),[lo,hi]=tol(y,c.d),f=FT[c.f],R=
 // start strict and loosen the least important thing first, until there are 25 plays. In the first three quarters the score matters least; in the 4th it is never dropped, and late plays only match late plays
 function autoMatch(s){const c={d:0,f:0,s:0,t:0,y:0},late=s.q===4;let m=match(s,c);for(const [k,v] of late?[['y',1],['f',1],['y',2],['f',2],['s',1],['d',1],['t',1],['d',2]]:[['y',1],['s',1],['f',1],['y',2],['s',2],['t',1],['f',2],['d',1],['d',2]]){if(m.length>=25)break;c[k]=v;m=match(s,c)}return[c,m]}
 const rng=(a,b)=>a===b?`${a}`:`${a} to ${b}`,ylab=y=>y===50?'midfield':y>50?`own ${100-y}`:`opponent ${y}`;
+// a page saved by the browser before this line existed has no slot for it, so add one
+if(!$('nflv')){const e=document.createElement('p');e.id='nflv';e.hidden=true;$('vsub').after(e)}
 // what coaches do here, in one line right under the verdict. It says whether they go along with the numbers
 function coachLine(k,N,best,since,e,W){const E=$('nflv');E.hidden=N<8;if(E.hidden)return;const [t,x]=k[0],q=x/N,P=Math.min(Math.round(q*100),x<N?99:100),how=q>=.95?'almost always':q>=.75?'usually':'often',near=Math.abs(e)<.01,same=t===best;
  E.innerHTML=(q<.55?`<b>NFL coaches are split here.</b> ${k.map(([t,x])=>`${Math.round(x/N*100)}% ${W[t][1]}`).join(', ')}`:`<b>${near?'':same?'NFL coaches agree. They ':'But '}${same&&!near?'':'NFL coaches '}${how} ${W[t][0]} here.</b> ${P}% ${W[t][1]}`)+` (${q<.55?nf(N):nf(x)+' of '+nf(N)} similar plays since ${since}${N<25?', too few to lean on':''}).`}
