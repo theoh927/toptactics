@@ -1,0 +1,14 @@
+globalThis.window=globalThis;const R='/home/claude/toptactics/';require(R+'model.js');require(R+'engine.js');const P=require(R+'penalty.js'),X=require(R+'timeout.js'),fs=require('fs');P.data=JSON.parse(fs.readFileSync(R+'downs.json'));X.data=JSON.parse(fs.readFileSync(R+'timeout_value.json'));
+const L=fs.readFileSync('e5.csv','utf8').trim().split('\n'),H=L[0].split(',');const A=[];
+for(const l of L.slice(1)){const v=l.split(','),r={};H.forEach((h,j)=>r[h]=j?+v[j]:v[j]);if(r.yl>95)continue;const G=ENGINE.game({spread:r.spread,total:r.total,home:r.home,outdoors:!!r.out,recv2h:!!r.recv,pt:3,dt:3});const x=X.five(G,{...r,own:true});r.e=x.edge;r.y=x.yards;r.tv=x.tv;A.push(r)}
+const pc=A.filter(r=>r.since>=38);console.log('all',A.length,'play clock',pc.length);
+const S=(n,f)=>{const a=pc.filter(f);if(a.length)console.log(n.padEnd(34),String(a.length).padStart(4),'take5 better',(a.filter(r=>r.e<0).length/a.length*100).toFixed(0)+'%','by 1+',(a.filter(r=>r.e<-.01).length/a.length*100).toFixed(0)+'%','toss-up(<1)',(a.filter(r=>Math.abs(r.e)<.01).length/a.length*100).toFixed(0)+'%','avg yards',(a.reduce((s,r)=>s+r.y,0)/a.length*100).toFixed(2),'tv',(a.reduce((s,r)=>s+r.tv,0)/a.length*100).toFixed(2))};
+S('all',()=>1);S('1H',r=>r.q<=2);S('2H',r=>r.q>2);S('Q3',r=>r.q==3);S('Q4',r=>r.q==4);for(const n of[3,2,1]){S('1H n'+n,r=>r.q<=2&&r.n==n);S('2H n'+n,r=>r.q>2&&r.n==n)}
+S('one score',r=>Math.abs(r.sd)<=8);S('2H one score last TO',r=>r.q>2&&Math.abs(r.sd)<=8&&r.n==1);
+for(const d of[1,2,3,4]){S('dn'+d,r=>r.dn==d);S('dn'+d+' short 1-2',r=>r.dn==d&&r.ytg<=2);S('dn'+d+' 3-6',r=>r.dn==d&&r.ytg>2&&r.ytg<=6);S('dn'+d+' 7-10',r=>r.dn==d&&r.ytg>6&&r.ytg<=10);S('dn'+d+' 11+',r=>r.dn==d&&r.ytg>10)}
+S('4th own side',r=>r.dn==4&&r.yl>50);S('4th 50-35',r=>r.dn==4&&r.yl<=50&&r.yl>35);S('4th<35',r=>r.dn==4&&r.yl<=35);S('blowout 15+',r=>Math.abs(r.sd)>=15);S('goal to go',r=>r.yl<=r.ytg);
+// if a second-half timeout is worth 3
+S('2H if worth 3',r=>{if(r.q<=2)return 0;r.e2=r.y-.03;return 1});console.log('2H Burke',pc.filter(r=>r.q>2&&r.y<.03).length/pc.filter(r=>r.q>2).length);
+// full grid
+let n=0,k={};for(const [q,t] of[[1,600],[2,600],[2,360],[3,800],[3,300],[4,840],[4,600],[4,360]])for(const sd of[-10,-7,-3,0,3,7,10])for(const dn of[1,2,3])for(const ytg of dn===1?[10]:[1,3,5,8,10,15,20])for(const yl of[80,60,40,25])for(const to of[1,2,3]){const e=X.five(ENGINE.game({spread:0,total:45,home:.5,outdoors:true,recv2h:false,pt:3,dt:3}),{q,t,sd,dn,ytg,yl,n:to,own:true}).edge;for(const K of['all','h'+(q<=2?1:2)+' n'+to,'dn'+dn+' '+ytg,'h2n1 dn'+dn+' '+ytg]){if(K.startsWith('h2n1')&&!(q>2&&to===1))continue;(k[K]||=[0,0,0]);k[K][0]++;if(e<0)k[K][1]++;if(e<-.01)k[K][2]++}}
+for(const K in k)console.log('grid',K,k[K][0],(k[K][1]/k[K][0]*100).toFixed(0)+'%',(k[K][2]/k[K][0]*100).toFixed(0)+'%')

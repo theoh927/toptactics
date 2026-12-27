@@ -109,8 +109,9 @@
       const g = x.g, yl = x.yl; let l;
       if (g > 0 && g < 240) {
         const r = Math.min(16, g, 240 - g), ry = Math.min(2, yl - 1, 99 - yl); l = 0;
-        for (let k = 0; k < 11; k++) { const t = g + (-1 + k / 5) * r; l += logit(x, t, t, yl + rhe(V[k] / 2 * ry)); }
-        l /= 11;
+        const st = c.quick ? 5 : 1; // quick: 3 points in place of 11, for hold.js, which asks thousands of times
+        let nk = 0; for (let k = 0; k < 11; k += st) { const t = g + (-1 + k / 5) * r; l += logit(x, t, t, yl + rhe(V[k] / 2 * ry)); nk++ }
+        l /= nk;
       } else l = logit(x, x.h, g, yl);
       let p = logis(l);
       if (x.sd > 0 && g < 300) {

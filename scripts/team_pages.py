@@ -49,4 +49,19 @@ r1 = rank(lambda x: x['clear'][0] / max(1, x['clear'][1])); r2 = rank(lambda x: 
 for t in out: out[t].update(rk=dict(clear=r1[t], lost=r2[t], gap=r3[t]))
 S = lambda k: [sum(x[k][0] for x in out.values()), sum(x[k][1] for x in out.values())]
 lg = dict(clear=S('clear'), conv=S('conv'), lost=round(sum(x['lost'] * x['games'] for x in out.values()) / sum(x['games'] for x in out.values()), 2), trig=round(CO['league']['trig'] * 100, 2), tell=tells(early), one=short(one), two=short(two), hist={**H['league'], str(Y): S('clear')}, gap=round(sum(gap(x) for x in out.values()) / len(out), 3))
+# timeouts, from scripts/timeouts.js
+try:
+    TO = json.load(open('timeouts.json')); al = {t: (sum(x['e']) + x['c']) / x['g'] for t, x in TO['teams'].items()}; so = sorted(al.values(), reverse=True)
+    if TO['season'] == Y:
+        lg['tmo'] = dict(e=TO['lg']['e'], c=TO['lg']['c'], left=TO['lg']['left'])
+        for t in out:
+            if t in al: x = TO['teams'][t]; out[t]['tmo'] = dict(e=x['e'], c=x['c'], g=x['g'], left=[round(a / max(1, b), 2) for a, b in x['left']], w=x['w'], rk=[so.index(al[t]) + 1, so.count(al[t])])
+except (OSError, KeyError) as err: print('no timeouts', err)
+try:
+    CK = json.load(open('clock.json')); n = sum(x['n'] for x in CK['teams'].values())
+    if CK['season'] == Y:
+        if 'tmo' in lg: lg['tmo']['clk'] = round(CK['lg']['clk'] / n, 3)
+        for t in out:
+            if 'tmo' in out[t] and t in CK['teams']: x = CK['teams'][t]; out[t]['tmo'].update(clk=x['clk'], lost=round(x['cost'] + x['bill'] + x.get('rp', 0), 4), top=next((dict(k=m['k'], w=m['w'], g=m['g'], q=m['q'], t=m['t'], sd=m['sd'], cost=m['cost'], used=m.get('used'), did=m.get('did')) for m in CK['list'] if m['tm'] == t and m['cost'] >= .01), None))
+except (OSError, KeyError) as err: print('no clock review', err)
 json.dump(dict(season=Y, week=W, league=lg, teams=out), open('teampages.json', 'w'), separators=(',', ':')); print('team pages through week', W, len(out), os.path.getsize('teampages.json'))
