@@ -1,4 +1,4 @@
-// Grades every try and writes twopt.json for the 2-point page. Past seasons are fixed in scripts/twopt_history.json:  node scripts/twopt.js past  (after scripts/twopt.py with the old files)
+// Grades every try and writes tries_all.json for the 2-point page. Past seasons are fixed in scripts/twopt_history.json:  node scripts/twopt.js past  (after scripts/twopt.py with the old files)
 // This season uses the grades in weeks/. Past seasons use the standard model, as the other history pages do
 const fs = require('fs'), J = f => JSON.parse(fs.readFileSync(f)), H = 'scripts/twopt_history.json', r3 = x => +x.toFixed(3);
 globalThis.window = globalThis; require('../model.js'); require('../engine.js');
@@ -16,5 +16,5 @@ const S = J('season.json'), W = new Map(S.weeks.flatMap(w => J(`weeks/${w}.json`
 for (const r of R) { const w = W.get(r.id); r.a = w.a; r.g = grade(r); r.g.e = w.e } const N = pack(R);
 if (R.length < W.size) console.log('tries without a match', W.size - R.length);
 for (const [c, y] of Object.entries(N.c)) Object.assign(P.c[c] ??= {}, y);
-fs.writeFileSync('twopt.json', JSON.stringify({ season: S.season, week: S.weeks.at(-1), a: [...P.a, ...N.a], p: [...P.p, ...N.p], c: P.c, k: [P.k[0] + N.k[0], P.k[1] + N.k[1]], n: P.n + N.n }));
-console.log('2-point tries', P.a.length + N.a.length, 'this season', N.a.length, 'passed up by 2 or more', P.p.length + N.p.length, fs.statSync('twopt.json').size);
+fs.writeFileSync('tries_all.json', JSON.stringify({ season: S.season, week: S.weeks.at(-1), a: [...P.a, ...N.a], p: [...P.p, ...N.p], c: P.c, k: [P.k[0] + N.k[0], P.k[1] + N.k[1]], n: P.n + N.n }));
+console.log('2-point tries', P.a.length + N.a.length, 'this season', N.a.length, 'passed up by 2 or more', P.p.length + N.p.length, fs.statSync('tries_all.json').size);

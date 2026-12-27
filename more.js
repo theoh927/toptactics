@@ -139,11 +139,9 @@ window.MORE = (() => {
       `<p class="mut sm" style="margin-top:12px">${n} drives since 2015 that started with ${T.mmss(clamp(hf.t - dt, 1, 120))} to ${T.mmss(clamp(hf.t + dt, 1, 120))} left, from ${T.spot(clamp(hf.yl + dy, 1, 99))} to ${T.spot(clamp(hf.yl - dy, 1, 99))}, with ${dto === 0 ? hf.to : `${Math.max(0, hf.to - dto)} to ${Math.min(3, hf.to + dto)}`} timeout${dto === 0 && hf.to === 1 ? '' : 's'}.${kn ? ` ${kn} more knelt or let it run out.` : ''} Teams choose when to try, so better offenses are probably overcounted.</p>`;
   }
   function initClock() {
-    const g = () => closing(), h = () => halftime(), v0 = [0, 1, 2, 3].map(x => [x, x]);
-    slide('k-sd', cl, 'sd', g, v => 'Up ' + v); slide('k-t', cl, 't', g, T.mmss); slide('k-d', cl, 'd', g, v => v); slide('k-y', cl, 'yl', g, v => T.cap(T.spot(v))); seg('k-dt', v0, () => cl.dt, v => { cl.dt = v; g() });
+    const h = () => halftime(), v0 = [0, 1, 2, 3].map(x => [x, x]);
     slide('h-t', hf, 't', h, T.mmss); slide('h-y', hf, 'yl', h, v => T.cap(T.spot(v))); seg('h-to', v0, () => hf.to, v => { hf.to = v; h() });
-    $('k-kn').innerHTML = v0.map(([n]) => `<tr><th scope="row">${n === 0 ? 'None' : n}</th><td>${T.mmss(Math.min(120, KN(n)))}</td></tr>`).join('');
-    closing(); halftime(); get('half.json').then(r => r.json()).then(j => { HD = j; halftime() }).catch(() => { $('h-out').innerHTML = '<p>The drive data did not load. Refresh to try again.</p>' });
+    halftime(); get('half.json').then(r => r.json()).then(j => { HD = j; halftime() }).catch(() => { $('h-out').innerHTML = '<p>The drive data did not load. Refresh to try again.</p>' });
   }
 
   /* ---------- worst calls ---------- */
@@ -206,10 +204,10 @@ window.MORE = (() => {
     const kick = Math.max(r.fg, r.punt ?? 0); $('x-tree').innerHTML = treeOf(r, true);
     $('x-say').innerHTML = `Read it left to right. Going for it works ${P0(r.pc)} of the time. If it works they win ${P0(r.succ)} of the time, and if not, ${P0(r.fail)}. Blend those together and going for it is worth <b>${P0(r.go)}</b>. The best kick is worth ${P0(kick)}. So going for it is better by about <b>${pts(r.edge)} points</b>. Indianapolis went for it, a sneak gained 2 yards, and they scored a touchdown five plays later to win.`;
   }
-  const done = {}, INIT = { overtime: initOT, clock: initClock, penalties: () => window.FLAGS.init(T), twopt: () => window.TWO.init(T), timeouts: () => window.BURNS.init(T), worst: initWorst, averages: initAvg, learn: async () => { example(); await initTwo() } };
+  const done = {}, INIT = { overtime: initOT, clock: initClock, penalties: () => window.FLAGS.init(T), twopt: () => window.TRIES.note(), timeouts: () => window.BURNS.init(T), worst: initWorst, averages: initAvg, learn: async () => { example(); await initTwo() } };
   return {
-    treeOf, init(t) { T = t; $ = t.$; NW = t.NW; t.why2 = s => TW[s] },
+    treeOf, init(t) { T = t; $ = t.$; NW = t.NW; window.TRIES.init(t); window.TOOLS.init(t) },
     show(v) { if (INIT[v] && !done[v] && T) { done[v] = 1; Promise.resolve().then(INIT[v]).catch(e => { done[v] = 0; const m = $({ penalties: 'pn-h', twopt: 't2-n', timeouts: 'ck-n', worst: 'w-n', averages: 'a-h', learn: 'g-w' }[v] || 'load'); if (m) m.textContent = 'This did not load. Refresh to try again.'; console.error(e) }) } },
-    _: { third, otEval, set OB(x) { OB = x } }
+    kneel: () => [0, 1, 2, 3].map(n => [n, Math.min(120, KN(n))]), _: { third, otEval, set OB(x) { OB = x } }
   };
 })();

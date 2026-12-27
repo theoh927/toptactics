@@ -1,7 +1,7 @@
 // Is every page explained? Run it any time:  node scripts/check_info.js   Add  list  to see where everything is
 // Fails if a page has no "What is this page?", or if an explanation is written but never shown
 const fs = require('fs'), INFO = require('../info.js'), src = fs.readFileSync('src/app.html', 'utf8'), bad = [];
-const code = { 'src/app.html': src }; for (const f of ['app.js', 'more.js', 'flags.js', 'team.js', 'home.js', 'live.js', 'career.js', 'swings.js', 'strip.js', 'burns.js', 'two.js', 'scripts/two_page.js', 'scripts/acc_page.js', 'scripts/trend_page.js']) code[f] = fs.readFileSync(f, 'utf8');
+const code = { 'src/app.html': src }; for (const f of ['app.js', 'more.js', 'flags.js', 'team.js', 'home.js', 'live.js', 'career.js', 'swings.js', 'strip.js', 'burns.js', 'tools.js', 'tries.js', 'scripts/two_page.js', 'scripts/acc_page.js', 'scripts/trend_page.js']) code[f] = fs.readFileSync(f, 'utf8');
 const at = {}, page = {}; for (const [f, s] of Object.entries(code)) { for (const m of s.matchAll(/\[\[i:(\w+)\]\]|INFO\.at\('(\w+)'\)/g)) (at[m[1] || m[2]] ??= []).push(f); for (const m of s.matchAll(/\[\[page:(\w+)\]\]|INFO\.page\('(\w+)'/g)) (page[m[1] || m[2]] ??= []).push(f) }
 // a lesson is already the answer to a question. The penalties page opens its own, longer explanation
 // sections of Penalties and the 2-point view share a button that follows what is open
