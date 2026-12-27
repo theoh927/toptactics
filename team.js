@@ -10,10 +10,10 @@
     const r = R(d.clear), l = R(D.league.clear), [k, ties] = d.rk.clear, miss = d.clear[0] - (d.expn ? d.exp / d.expn * d.clear[1] : l * d.clear[1]);
     if (d.clear[1] < 6) return `The ${nick(d.tm)} have faced too few clear go calls to judge.`;
     if (k + ties - 1 === 32 && miss < -1.5) return ties > 1 ? 'As cautious as anyone this season when our model clearly suggests going for it.' : 'This season\'s most cautious team when our model clearly suggests going for it.';
-    if (k === 1 && miss > 1.5) return 'This season\'s boldest team when our model clearly suggests going for it.';
+    if (k === 1 && miss > 1.5) return 'This season\'s most aggressive team when our model clearly suggests going for it.';
     if (miss < -1.5) return 'More cautious than most this season when our model clearly suggests going for it.';
-    if (miss > 1.5) return 'Bolder than most this season when our model clearly suggests going for it.';
-    return 'About as bold as the average team this season when our model clearly suggests going for it.';
+    if (miss > 1.5) return 'More aggressive than most this season when our model clearly suggests going for it.';
+    return 'About as aggressive as the average team this season when our model clearly suggests going for it.';
   }
   function sub(d, D) {
     const g = d.lost - D.league.lost, y = String(D.season - 1), h = d.hist[y], a = [];
