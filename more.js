@@ -118,13 +118,6 @@ window.MORE = (() => {
   }
   // time a kneel-down offense can run off starting on 1st down
   const KN = dt => 12 + 40 * Math.max(3 - dt, 0);
-  function closing() {
-    const r = third(cl), e = r.P - r.R, near = Math.abs(e) < .01, k = Math.min(KN(cl.dt), 120);
-    $('k-out').innerHTML = `<p class="mut">On 3rd & ${Math.min(cl.d, cl.yl)}, our model ${near ? 'says' : 'suggests'} ${INFO.at('model3')}</p><p class="big">${near ? 'Either one is fine' : e > 0 ? 'Throw it' : 'Run it'}</p><p>${e > 0 ? 'Throwing' : 'Running'} is better by ${pts(e)} points of win probability ${INFO.at('pts')}${near ? ', which is too close to matter' : ''}.</p>` +
-      [['Pass', r.P, 'go'], ['Run', r.R, 'fg']].map(([n, x, c]) => `<div class="opt"><span>${n}</span><span><i class="${c}" style="width:${Math.max(1, x * 100)}%"></i></span><b>${P1(x)}</b></div>`).join('') +
-      `<table class="tb"><thead><tr><td></td><th scope="col">Pass</th><th scope="col">Run</th></tr></thead><tbody><tr><th scope="row">Gets the first down</th><td>${P0(r.pas)}</td><td>${P0(r.run)}</td></tr><tr><th scope="row">Win chance if it does</th><td>${P1(r.pw)}</td><td>${P1(r.rw)}</td></tr><tr><th scope="row">Win chance if it does not</th><td>${P1(r.pf)}</td><td>${P1(r.rf)}</td></tr></tbody></table>` +
-      `<p style="margin-top:12px">A failed run costs less because it ${cl.dt ? 'takes a timeout or burns the clock' : 'burns about 40 seconds'}. A pass moves the chains more often. ${cl.t <= k ? '<b>One first down ends it:</b> after that they can kneel.' : `A first down lets them kneel it out once there is about ${T.mmss(k)} left.`}</p>`;
-  }
 
   /* ---------- end of the first half ---------- */
   const hf = { t: 60, yl: 70, to: 2 }; let HD = null;
@@ -139,11 +132,9 @@ window.MORE = (() => {
       `<p class="mut sm" style="margin-top:12px">${n} drives since 2015 that started with ${T.mmss(clamp(hf.t - dt, 1, 120))} to ${T.mmss(clamp(hf.t + dt, 1, 120))} left, from ${T.spot(clamp(hf.yl + dy, 1, 99))} to ${T.spot(clamp(hf.yl - dy, 1, 99))}, with ${dto === 0 ? hf.to : `${Math.max(0, hf.to - dto)} to ${Math.min(3, hf.to + dto)}`} timeout${dto === 0 && hf.to === 1 ? '' : 's'}.${kn ? ` ${kn} more knelt or let it run out.` : ''} Teams choose when to try, so better offenses are probably overcounted.</p>`;
   }
   function initClock() {
-    const g = () => closing(), h = () => halftime(), v0 = [0, 1, 2, 3].map(x => [x, x]);
-    slide('k-sd', cl, 'sd', g, v => 'Up ' + v); slide('k-t', cl, 't', g, T.mmss); slide('k-d', cl, 'd', g, v => v); slide('k-y', cl, 'yl', g, v => T.cap(T.spot(v))); seg('k-dt', v0, () => cl.dt, v => { cl.dt = v; g() });
+    const h = () => halftime(), v0 = [0, 1, 2, 3].map(x => [x, x]);
     slide('h-t', hf, 't', h, T.mmss); slide('h-y', hf, 'yl', h, v => T.cap(T.spot(v))); seg('h-to', v0, () => hf.to, v => { hf.to = v; h() });
-    $('k-kn').innerHTML = v0.map(([n]) => `<tr><th scope="row">${n === 0 ? 'None' : n}</th><td>${T.mmss(Math.min(120, KN(n)))}</td></tr>`).join('');
-    closing(); halftime(); get('half.json').then(r => r.json()).then(j => { HD = j; halftime() }).catch(() => { $('h-out').innerHTML = '<p>The drive data did not load. Refresh to try again.</p>' });
+    halftime(); get('half.json').then(r => r.json()).then(j => { HD = j; halftime() }).catch(() => { $('h-out').innerHTML = '<p>The drive data did not load. Refresh to try again.</p>' });
   }
 
   /* ---------- worst calls ---------- */
@@ -208,7 +199,7 @@ window.MORE = (() => {
   }
   const done = {}, INIT = { twopt: () => 0, overtime: initOT, clock: initClock, penalties: () => window.FLAGS.init(T), timeouts: () => window.BURNS.init(T), worst: initWorst, averages: initAvg, learn: async () => { example(); await initTwo() } };
   return {
-    treeOf, init(t) { T = t; $ = t.$; NW = t.NW; window.TOOLS.init(t) },
+    treeOf, kneel: n => Math.min(120, KN(n)), init(t) { T = t; $ = t.$; NW = t.NW; t.why2 = s => TW[s]; window.TOOLS.init(t) },
     show(v) { if (INIT[v] && !done[v] && T) { done[v] = 1; Promise.resolve().then(INIT[v]).catch(e => { done[v] = 0; const m = $({ penalties: 'pn-h', timeouts: 'ck-n', worst: 'w-n', averages: 'a-h', learn: 'g-w' }[v] || 'load'); if (m) m.textContent = 'This did not load. Refresh to try again.'; console.error(e) }) } },
     _: { third, otEval, set OB(x) { OB = x } }
   };

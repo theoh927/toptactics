@@ -25,37 +25,11 @@ window.TOOLS = (() => {
   const means = n => n <= -17 ? 'three scores behind' : n <= -9 ? 'two scores behind' : n === -8 ? 'a touchdown and a 2 only ties it' : n === -7 ? 'a touchdown and a kick ties it' : n <= -4 ? 'a field goal is not enough' : n === -3 ? 'a field goal ties it' : n < 0 ? 'a field goal wins it' : n === 0 ? 'tied' : n < 3 ? 'a field goal still beats you' : n === 3 ? 'a field goal ties it' : n < 6 ? 'a field goal cannot catch you' : n === 6 ? 'a touchdown and a kick beats you' : n === 7 ? 'a touchdown and a kick only ties it' : n === 8 ? 'they need a touchdown and a 2 just to tie' : n <= 16 ? 'they need two scores' : 'they need three scores';
   const sc = n => T.cap(T.sc(n));
 
+  // the router drops what follows the ?, so ask for the run or throw tool once the page is open
+  document.addEventListener('click', e => { const a = e.target.closest?.('a[href="/timeouts?t=run"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; let n = 0; const id = setInterval(() => { const x = document.getElementById('ck-try'), sec = document.getElementById('timeouts'); if (!sec.hidden && document.getElementById('tr-out').textContent || ++n > 40) { clearInterval(id); if (!sec.hidden) x.scrollIntoView() } }, 150) });
+
   /* ---------- 2-point tries ---------- */
-  let D; const data = () => D ??= J('twopt.json').catch(e => { D = null; throw e });
-  const c = { sd: null, q: 4, t: 480, sp: 0, out: true, p: null };
-  const game = () => window.ENGINE.game({ spread: c.sp, total: 45, home: .5, outdoors: c.out, recv2h: false, pt: 3, dt: 3, a: { b: 1 } });
-  let sync = [];
-  function calc() {
-    const box = $('tp-out'), on = c.sd != null; $('tp-ctl').hidden = $('tp-out').hidden = !on; $('tp-ask').hidden = on; if (!on) return;
-    const r = game().two({ q: c.q, t: c.t, sd: c.sd }), own = c.p != null, p = own ? c.p / 100 : r.c2, go2 = own ? p * r.w2 + (1 - p) * r.w0 : r.go2, e = go2 - r.go1, need = (r.go1 - r.w0) / (r.w2 - r.w0), a = Math.abs(e), over = Math.max(go2, r.go1);
-    $('tp-p-o').textContent = Math.round(p * 100) + '%' + (own ? '' : ', our estimate'); $('tp-p').value = Math.round(p * 100); $('tp-p-r').hidden = !own;
-    const far = over > .98 || over < .02;
-    box.innerHTML = `<p class="mut">Our model ${a < .02 ? 'calls it' : 'suggests'} ${window.INFO.at('try2')}</p><p class="big">${far && a < .01 ? 'Barely matters' : a < .0025 ? 'Even' : a < .01 ? 'Toss-up' : a < .02 ? e > 0 ? 'Leans go for 2' : 'Leans kick' : e > 0 ? 'Go for 2' : 'Kick it'}</p><p>${a < .0025 ? 'Both choices leave about the same chance to win.' : `${e > 0 ? 'Going for 2' : 'Kicking'} is better by ${(a * 100).toFixed(1)}% of win chance.`}${far ? ` ${over > .5 ? 'Big lead' : 'Long shot'} either way.` : ''}</p>` +
-      [['Go for 2', go2, 'go'], ['Kick', r.go1, 'fg']].map(([n, x, k]) => `<div class="opt"><span>${n}</span><span><i class="${k}" style="width:${Math.max(1, x * 100)}%"></i></span><b>${P1(x)}</b></div>`).join('') +
-      `<div class="sx"><table class="tb tp3"><thead><tr><th scope="col">What happens</th><th scope="col">Score</th><th scope="col">Chance to win</th></tr></thead><tbody>${[['The 2 works', 2, r.w2], ['The kick is good', 1, r.w1], ['No points', 0, r.w0]].map(([n, k, w]) => `<tr><th scope="row">${n}<span class="mut sm">${T.cap(means(c.sd + k))}</span></th><td>${sc(c.sd + k)}</td><td>${P1(w)}</td></tr>`).join('')}</tbody></table></div>` +
-      `<p class="gap">${need > 0 && need < 1 ? `Going for 2 has to work <b>${P0(need)}</b> of the time to be the better choice ${window.INFO.at('even')}. ${own ? 'You set it at' : 'We expect'} <b>${P0(p)}</b>. The kick is good ${P0(r.c1)} of the time.` : need >= 1 ? 'Even a sure 2 would not beat the kick here.' : 'Any chance at 2 beats the kick here.'}</p>`;
-    $('tp-now').textContent = `${sc(c.sd)} after the touchdown, ${T.mmss(c.t)} left in the ${['1st', '2nd', '3rd', '4th'][c.q - 1]}`;
-  }
-  const setScore = v => { c.sd = v; sync.forEach(f => f()); calc() };
-  const PRE = [[-8, 'Down 8'], [-5, 'Down 5'], [-4, 'Down 4'], [-2, 'Down 2'], [-1, 'Down 1'], [0, 'Tied'], [1, 'Up 1'], [5, 'Up 5'], [6, 'Up 6'], ['x', 'Another score']];
-  function initCalc() {
-    for (const [v, t] of PRE) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { setScore(v === 'x' ? 3 : v); if (v === 'x') $('tp-s').focus() }; $('tp-pre').append(b) }
-    const sl = (id, k, lab) => { const e = $(id), o = $(id + '-o'), set = () => { e.value = c[k] ?? 0; o.textContent = lab(c[k] ?? 0) }; e.oninput = () => { c[k] = +e.value; set(); calc() }; set(); return set };
-    sync = [sl('tp-s', 'sd', sc), sl('tp-t', 't', T.mmss), sl('tp-sp', 'sp', v => v === 0 ? 'Even' : (v > 0 ? 'Favored by ' : 'Underdog by ') + Math.abs(v))]; const q = () => seg($('tp-q'), [[1, '1'], [2, '2'], [3, '3'], [4, '4']], () => c.q, v => { c.q = v; calc() }); sync.push(q); q();
-    seg($('tp-o'), [[true, 'Outdoors'], [false, 'Indoors']], () => c.out, v => { c.out = v; calc() });
-    $('tp-p').oninput = e => { c.p = +e.target.value; calc() }; $('tp-p-r').onclick = () => { c.p = null; calc() }; $('tp-new').onclick = () => { c.sd = null; c.p = null; calc() }; calc();
-  }
-  async function initChart() {
-    const t = await J('two.json'), k = v => v >= 2 ? 'go' : v >= 1 ? 't2' : v >= .25 ? 't1' : v > -.25 ? 'ev' : 'fg', lab = v => v >= .25 ? '+' + v.toFixed(1) : v > -.25 ? 'even' : '\u2212' + Math.abs(v).toFixed(1);
-    const C = ['1st half', 'Q3', 'Q4 to 10:00', 'Q4 to 5:00', 'Q4 to 2:00', 'Last 2:00'], AT = [[2, 600], [3, 450], [4, 750], [4, 450], [4, 210], [4, 60]];
-    $('tp-g').innerHTML = `<table class="g2"><thead><tr><th scope="col">Score</th>${C.map(x => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: 25 }, (_, i) => i - 12).map(s => `<tr data-s="${s}"><th scope="row"><button type="button" data-i="3">${sc(s)}</button></th>${t.rows[s].map((v, i) => `<td class="${k(v)}" data-i="${i}">${lab(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-    $('tp-g').onclick = e => { const x = e.target.closest('[data-i]'); if (!x) return; [c.q, c.t] = AT[+x.dataset.i]; c.p = null; c.sp = 0; window.HUB.H.twopt.go('calc'); setTimeout(() => setScore(+x.closest('tr').dataset.s), 0) };
-  }
+  let D; const data = () => D ??= J('twotries.json').catch(e => { D = null; throw e });
   const ROW = r => ({ w: r[0], tm: r[1], op: r[2], g: r[3], q: r[4], t: r[5], sd: r[6], go: !!r[7], ok: !!r[8], e: r[9] / 100, wp: r[10] / 100, ty: r[11], a: r[12], b: r[13], c: r[14] }), TY = ['a pass', 'a run by a back', 'a run by the quarterback'];
   const wk = w => w > 18 ? T.PO[w] || 'Playoffs' : 'Week ' + w, link = r => `/two-point?call=${r.w}-${r.tm}-${r.q}-${r.t}-2`, spotOf = r => `${sc(r.sd)}, ${T.mmss(r.t)} left in the ${['1st', '2nd', '3rd', '4th'][r.q - 1]}`;
   const word = r => { const a = Math.abs(r.e), m = r.go === r.e > 0; return a < .01 ? 'Toss-up' : m ? a < .02 ? 'Our model leans the same way' : 'Our model agrees' : a < .02 ? 'Our model leans the other way' : 'Our model disagrees' };
@@ -79,22 +53,11 @@ window.TOOLS = (() => {
     const draw = () => { const a = R.filter(r => (!f.tm || r.tm === f.tm) && (f.k === 'go' ? r.go : f.k === 'miss' ? !r.go && r.e >= .01 : f.k === 'against' ? r.go && r.e <= -.01 : true)).sort((x, y) => f.k === 'miss' || f.k === 'against' ? Math.abs(y.e) - Math.abs(x.e) : y.w - x.w || x.g.localeCompare(y.g)); $('tp-n').textContent = a.length ? `${a.length} ${a.length === 1 ? 'try' : 'tries'}. Tap one for the full call.` : 'None this season.'; $('tp-l').innerHTML = a.map(li).join('') };
     seg($('tp-f'), [['go', 'Went for 2'], ['miss', 'Kicked, and our model leaned 2'], ['against', 'Went, and our model leaned kick']], () => f.k, v => { f.k = v; draw() }); S.onchange = () => { f.tm = S.value; draw() }; draw();
   }
-  async function initWorks() {
-    const d = await data(), H = d.hist, Y = Object.entries(H.years), ty = ['pass', 'back', 'qb'].map((k, i) => add(H.types[k], d.types[i])), N = ['Pass', 'Run by a back', 'Run by the QB'], all = ty.reduce(add);
-    $('tp-ty').innerHTML = `<p>Since 2015, teams are ${of(all)} on 2-point tries (${rate(all)}).</p>` + ty.map((x, i) => bar(N[i], x[0] / x[1], i ? 'go' : 'fg', of(x))).join('') + `<p class="gap"><b>Handing it off has worked more often than throwing,</b> yet teams throw ${P0(ty[0][1] / all[1])} of the time. Favorites and underdogs both show it.</p><p class="gap">That does not prove every team should run. Teams tend to run when they like the matchup, and defenses would adjust if everyone did it. Quarterback runs include scrambles that started as passes, which makes those look better than they are.</p><p class="gap"><b>This season:</b> ${N.map((n, i) => `${n.replace('Run', 'run').replace('Pass', 'passes').replace('run by', 'runs by')} ${of(d.types[i])}`).join(', ')}.</p>`;
-    const rows = [...Y.map(([y, v]) => [y, v[0], v[1], v[2], v[3]]), [d.season, ...d.now, d.xp[1], d.xp[0]]];
-    $('tp-yr').innerHTML = `<div class="sx"><table class="tb"><thead><tr><th scope="col">Season</th><th scope="col">Went for 2</th><th scope="col">Made it</th><th scope="col">Kick good</th></tr></thead><tbody>${rows.reverse().map(([y, m, n, k, g]) => `<tr><th scope="row">${y}${y === d.season ? ' so far' : ''}</th><td>${(n / (n + k) * 100).toFixed(1)}%<span class="mut sm">${n} of ${n + k}</span></td><td>${P0(m / n)}<span class="mut sm">${m} of ${n}</span></td><td>${P0(g / k)}</td></tr>`).join('')}</tbody></table></div><p class="mut sm gap">Playoffs are included in finished seasons. One season is only 90 to 160 tries, so a swing of 5% either way is normal luck.</p>`;
-  }
   async function initAwk() {
     const d = await data(), row = s => { const x = d.same[s]; return `<tr><th scope="row"><button type="button" class="ln" data-s="${s}">${sc(s)}</button></th><td>${sc(s + 1)}<span class="mut sm">${T.cap(means(s + 1))}</span></td><td>${sc(s + 2)}<span class="mut sm">${T.cap(means(s + 2))}</span></td><td><b>${rate(x)}</b><span class="mut sm">${of(x)}</span></td></tr>` };
     const tb = a => `<div class="sx"><table class="tb awk"><thead><tr><th scope="col">After the touchdown</th><th scope="col">Kick makes it</th><th scope="col">A 2 makes it</th><th scope="col">Coaches went</th></tr></thead><tbody>${a.map(row).join('')}</tbody></table></div>`;
     $('tp-aw').innerHTML = `<h4>The kick leaves you somewhere awkward</h4><p>Coaches go for 2 most of the time here.</p>${tb([5, 1, -2, -5])}<h4>The kick gets you somewhere familiar</h4><p>Going for 2 helps about as much in these spots, but coaches almost always kick.</p>${tb([-1, -8, 6, -4, 3])}<p class="mut sm gap">Only tries where our model favors going for 2 by 1 to 3%, in games still in doubt, since 2015. Tap a score to try it yourself.</p>`;
-    $('tp-aw').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { c.q = 4; c.t = 480; c.p = null; window.HUB.H.twopt.go('calc'); setTimeout(() => setScore(+b.dataset.s), 0) } };
-  }
-  async function initCoach() {
-    const d = await data(), R = d.rows.map(ROW), A = Object.entries(d.coaches).sort((a, b) => a[1].tm.localeCompare(b[1].tm)); const box = $('tp-c');
-    const table = () => { box.innerHTML = `<div class="sx"><table class="tb ct tpc"><thead><tr><th scope="col">Coach</th><th scope="col">Went for 2</th><th scope="col">Made</th><th scope="col">Went when our model leaned 2</th></tr></thead><tbody>${A.map(([n, x]) => `<tr><th scope="row"><button type="button" class="ln" data-c="${T.esc(n)}">${T.esc(n)}</button><span class="mut">${T.esc(x.tm)}</span></th><td>${of([x.go, x.n])}</td><td>${x.go ? of([x.ok, x.go]) : '0'}</td><td>${x.f ? of([x.fg, x.f]) : 'No chances'}</td></tr>`).join('')}</tbody></table></div><p class="mut sm gap">In team order, not a ranking. Most coaches have had only a few real chances, so this shows what happened, not who is best at it.</p>` };
-    box.onclick = e => { const b = e.target.closest('[data-c]'); if (b) { const n = b.dataset.c, a = R.filter(r => r.c === n && (r.go || r.e >= .01)).sort((x, y) => y.w - x.w); box.innerHTML = `<p><button type="button" class="ln pbk" data-all="1">Every coach</button></p><h4>${T.esc(n)}</h4><p>${a.length ? 'Every time he went for 2, and every kick where our model leaned toward 2.' : 'He has not gone for 2 this season, and our model has not leaned that way either.'}</p><ol class="pl tpl">${a.map(li).join('')}</ol>`; scrollTo(0, 0) } else if (e.target.closest('[data-all]')) table() }; table();
+    $('tp-aw').onclick = e => { const b = e.target.closest('[data-s]'); if (b) window.TWO.open({ q: 4, t: 480, sd: +b.dataset.s }) };
   }
 
   /* ---------- overtime, one step at a time ---------- */
@@ -135,9 +98,9 @@ window.TOOLS = (() => {
   }
   const safe = (id, f) => async () => { try { await f() } catch (e) { const x = $(id); if (x) x.textContent = 'This did not load. Refresh to try again.'; throw e } };
   return {
-    init(t) { T = t; $ = t.$;
-      window.HUB.make('twopt', '/two-point', '2-point tries', { calc: initCalc, chart: safe('tp-g', initChart), quiz: safe('tp-qz', initQuiz), season: safe('tp-n', initSeason), works: safe('tp-ty', initWorks), awkward: safe('tp-aw', initAwk), coach: safe('tp-c', initCoach) });
+    means, init(t) { T = t; $ = t.$; window.TWO.init(t);
+      window.HUB.make('twopt', '/two-point', '2-point tries', { calc: safe('tc2-out', window.TWO.view('calc')), chart: safe('tw-t', window.TWO.view('chart')), quiz: safe('tp-qz', initQuiz), season: safe('tp-n', initSeason), plays: safe('tk2-h', window.TWO.view('plays')), awkward: safe('tp-aw', initAwk), big: safe('tb2-h', window.TWO.view('big')), missed: safe('tm2-h', window.TWO.view('missed')), coach: safe('th2-l', window.TWO.view('coach')) });
       window.HUB.make('overtime', '/overtime', 'Overtime', { walk: safe('ow', initWalk), games: safe('og-n', initGames) });
-      window.HUB.make('clock', '/end-of-half', 'End of half', { chart: safe('hc-t', initHalf) }) }
+      window.HUB.make('clock', '/end-of-half', 'Before halftime', { chart: safe('hc-t', initHalf) }) }
   };
 })();
