@@ -66,7 +66,7 @@
   function fieldgoal(G, s, yds, first, ko, at) {
     const t = Math.max(1, s.t - 5), [h, g] = clockOf(s.q, t), y = Math.min(yds, s.yl / 2), yl = cl(Math.round(s.yl - y), 1, 99), one = first || y >= s.ytg;
     const acc = at || { dn: one ? 1 : s.dn, ytg: one ? Math.min(10, yl) : Math.max(1, Math.round(s.ytg - y)), yl };
-    const start = START[ko ? 50 : 35], k0 = G.value({ own: false, yl: start, sd: -(s.sd + 3), h, g, q: s.q }), keep = s.q >= 3 ? G.late(k0, s.sd + 3, g) : k0, take = table(G)({ q: s.q, t, sd: s.sd, ...acc }, true);
+    const start = START[ko ? 50 : 35], k0 = G.value({ own: false, yl: start, sd: -(s.sd + 3), h, g, q: s.q }), keep = s.q >= 3 ? G.late(k0, s.sd + 3, g) : k0, take = acc.dn === 4 ? G.fourth({ q: s.q, t, sd: s.sd, ytg: acc.ytg, yl: acc.yl }).go : table(G)({ q: s.q, t, sd: s.sd, ...acc }, true); // still 4th down: they would go for it, never kick again
     return { acc, start, keep, take, edge: take - keep, best: take > keep ? 'take' : 'keep' };
   }
   // grade a real choice. k: p accept or decline, f made field goal, x good extra point, t foul on a touchdown. The team that was fouled chooses

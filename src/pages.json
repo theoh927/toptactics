@@ -1,6 +1,6 @@
 {
-  "live": ["Live NFL 4th down decisions, graded", "Every 4th down and 2-point try in tonight's NFL games, with the call by the numbers and what the coach did."],
-  "calls": ["Every NFL 4th down this season, graded", "Make the call first, then see what the numbers and the coach said. Every 4th down and 2-point try of the 2026 season."],
+  "live": ["Live NFL 4th down decisions, graded", "Every 4th down and 2-point try in tonight's NFL games, with what our model suggests and what the coach did."],
+  "calls": ["Every NFL 4th down this season, graded", "Make the call first, then see what our model suggests and what the coach did. Every 4th down and 2-point try of the 2026 season."],
   "lab": ["4th down calculator: go for it, kick or punt?", "Free NFL 4th down calculator. Set the distance, spot, score, clock and timeouts and see the chance of winning for each choice."],
   "you": ["Your 4th down picks", "How your 4th down calls compare with the model and with NFL coaches."],
   "coaches": ["NFL coaches ranked by 4th down decisions", "Which NFL coaches go for it when they should, how big an edge each one needs, and what it cost his team."],

@@ -58,11 +58,11 @@ window.MORE = (() => {
   function overtime() {
     $('ov-t-w').hidden = ot.r === 'post';
     const must = ot.s === 4, box = $('ov-out'); $('ov-strips').hidden = must; $('ov-ctl').querySelectorAll('.x').forEach(e => e.hidden = must);
-    if (must) { box.innerHTML = '<p class="big">Go for it, every time</p><p>There is no other choice. Punting or kicking a field goal ends the game with a loss.</p><p>If they score, the numbers then say to go for 2 and the win. See below.</p>'; return }
+    if (must) { box.innerHTML = '<p class="big">Go for it, every time</p><p>There is no other choice. Punting or kicking a field goal ends the game with a loss.</p><p>If they score, our model suggests going for 2 and the win. See below.</p>'; return }
     if (!OB) { box.innerHTML = '<p class="mut">Loading the overtime numbers…</p>'; return }
     const r = otEval(ot), l = T.lvl(r.edge), opt = [['go', 'Go', r.go], ['fg', 'Field goal', r.fg], ['punt', 'Punt', r.punt]].filter(x => x[2] != null && !(x[0] === 'fg' && r.fp < .01));
     const head = l === 'go' ? 'Go for it' : l === 't2' ? 'Toss-up, leans go' : l === 't1' ? 'Toss-up' : T.NAME[r.best];
-    box.innerHTML = `<p class="mut">The model says</p><p class="big">${head}</p><p>${r.edge > 0 ? 'Going for it' : 'Kicking'} is better by ${pts(r.edge)} points of win probability.${Math.abs(r.edge) < .02 && r.edge <= 0 ? ' That is close.' : ''}</p>` +
+    box.innerHTML = `<p class="mut">${head.startsWith('Toss') ? 'Our model calls it a' : 'Our model suggests'}</p><p class="big">${head}</p><p>${r.edge > 0 ? 'Going for it' : 'Kicking'} is better by ${pts(r.edge)} points of win probability.${Math.abs(r.edge) < .02 && r.edge <= 0 ? ' That is close.' : ''}</p>` +
       opt.map(([k, n, x]) => `<div class="opt"><span>${n}</span><span><i class="${k}" style="width:${Math.max(1, x * 100)}%"></i></span><b>${P1(x)}</b></div>`).join('') +
       `<p style="margin-top:14px">${OWHY[ot.s]}</p><p class="mut sm">Chance to convert: ${P0(r.pc)}.${r.fp > .01 ? ` Field goal from ${ot.yl + 18}: ${P0(r.fp)}.` : ''}</p>`;
     const cells = (id, vals, mk, lab, now) => $(id).replaceChildren(...vals.map(v => { const q = otEval({ ...ot, ...mk(v) }), c = T.lvl(q.edge), b = document.createElement('button'); b.type = 'button'; b.className = (c === 'kick' ? q.best : c) + (now(v) ? ' now' : ''); b.title = b.ariaLabel = `${lab(v)}: ${c === 'kick' ? T.NAME[q.best] : c === 'go' ? 'Go for it' : 'toss-up, going better'} by ${pts(q.edge)}`; b.onclick = () => { Object.assign(ot, mk(v)); oset.forEach(f => f()); overtime() }; return b }));
@@ -115,7 +115,7 @@ window.MORE = (() => {
   const KN = dt => 12 + 40 * Math.max(3 - dt, 0);
   function closing() {
     const r = third(cl), e = r.P - r.R, near = Math.abs(e) < .01, k = Math.min(KN(cl.dt), 120);
-    $('k-out').innerHTML = `<p class="mut">On 3rd & ${Math.min(cl.d, cl.yl)}, the numbers say</p><p class="big">${near ? 'Either one is fine' : e > 0 ? 'Throw it' : 'Run it'}</p><p>${e > 0 ? 'Throwing' : 'Running'} is better by ${pts(e)} points of win probability${near ? ', which is too close to matter' : ''}.</p>` +
+    $('k-out').innerHTML = `<p class="mut">On 3rd & ${Math.min(cl.d, cl.yl)}, our model ${near ? 'says' : 'suggests'}</p><p class="big">${near ? 'Either one is fine' : e > 0 ? 'Throw it' : 'Run it'}</p><p>${e > 0 ? 'Throwing' : 'Running'} is better by ${pts(e)} points of win probability${near ? ', which is too close to matter' : ''}.</p>` +
       [['Pass', r.P, 'go'], ['Run', r.R, 'fg']].map(([n, x, c]) => `<div class="opt"><span>${n}</span><span><i class="${c}" style="width:${Math.max(1, x * 100)}%"></i></span><b>${P1(x)}</b></div>`).join('') +
       `<table class="tb"><thead><tr><td></td><th scope="col">Pass</th><th scope="col">Run</th></tr></thead><tbody><tr><th scope="row">Gets the first down</th><td>${P0(r.pas)}</td><td>${P0(r.run)}</td></tr><tr><th scope="row">Win chance if it does</th><td>${P1(r.pw)}</td><td>${P1(r.rw)}</td></tr><tr><th scope="row">Win chance if it does not</th><td>${P1(r.pf)}</td><td>${P1(r.rf)}</td></tr></tbody></table>` +
       `<p style="margin-top:12px">A failed run costs less because it ${cl.dt ? 'takes a timeout or burns the clock' : 'burns about 40 seconds'}. A pass moves the chains more often. ${cl.t <= k ? '<b>One first down ends it:</b> after that they can kneel.' : `A first down lets them kneel it out once there is about ${T.mmss(k)} left.`}</p>`;

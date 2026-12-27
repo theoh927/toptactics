@@ -9,11 +9,11 @@
   function head(d, D) {
     const r = R(d.clear), l = R(D.league.clear), [k, ties] = d.rk.clear, miss = d.clear[0] - (d.expn ? d.exp / d.expn * d.clear[1] : l * d.clear[1]);
     if (d.clear[1] < 6) return `The ${nick(d.tm)} have faced too few clear go calls to judge.`;
-    if (k + ties - 1 === 32 && miss < -1.5) return ties > 1 ? 'As cautious as anyone this season when the numbers clearly say go.' : 'This season\'s most cautious team when the numbers clearly say go.';
-    if (k === 1 && miss > 1.5) return 'This season\'s boldest team when the numbers clearly say go.';
-    if (miss < -1.5) return 'More cautious than most this season when the numbers clearly say go.';
-    if (miss > 1.5) return 'Bolder than most this season when the numbers clearly say go.';
-    return 'About as bold as the average team this season when the numbers clearly say go.';
+    if (k + ties - 1 === 32 && miss < -1.5) return ties > 1 ? 'As cautious as anyone this season when our model clearly suggests going for it.' : 'This season\'s most cautious team when our model clearly suggests going for it.';
+    if (k === 1 && miss > 1.5) return 'This season\'s boldest team when our model clearly suggests going for it.';
+    if (miss < -1.5) return 'More cautious than most this season when our model clearly suggests going for it.';
+    if (miss > 1.5) return 'Bolder than most this season when our model clearly suggests going for it.';
+    return 'About as bold as the average team this season when our model clearly suggests going for it.';
   }
   function sub(d, D) {
     const g = d.lost - D.league.lost, y = String(D.season - 1), h = d.hist[y], a = [];
@@ -22,7 +22,7 @@
     return a.join(' ');
   }
   const ref = c => `/fourth-down?call=${c.w}-${c.tm}-${c.q}-${c.t}-4`, DID = { go: 'Went for it', fg: 'Kicked a field goal', punt: 'Punted' };
-  const call = (c, tm) => `<a class="tc" href="${ref({ ...c, tm })}"><span><b>4th & ${c.yl <= c.ytg ? 'goal' : c.ytg} at ${spot(c.yl)}</b><span class="mut sm">Week ${c.w}, ${esc(c.g)}. ${sc(c.sd)}, ${mmss(c.t)} left in Q${c.q}</span></span><span class="r"><b class="${c.cost >= .02 ? 'bad' : 'good'}">${c.cost >= .01 ? 'Cost ' + (c.cost * 100).toFixed(1) : 'Right call'}</b><span class="mut sm">${DID[c.ch]}${c.ch === 'go' ? c.ok ? ', made it' : ', stopped' : c.ch === 'fg' ? c.ok ? ', good' : ', no good' : ''}</span></span></a>`;
+  const call = (c, tm) => `<a class="tc" href="${ref({ ...c, tm })}"><span><b>4th & ${c.yl <= c.ytg ? 'goal' : c.ytg} at ${spot(c.yl)}</b><span class="mut sm">Week ${c.w}, ${esc(c.g)}. ${sc(c.sd)}, ${mmss(c.t)} left in Q${c.q}</span></span><span class="r"><b class="${c.cost >= .02 ? 'bad' : 'good'}">${c.cost >= .01 ? 'Cost ' + (c.cost * 100).toFixed(1) : 'Model agrees'}</b><span class="mut sm">${DID[c.ch]}${c.ch === 'go' ? c.ok ? ', made it' : ', stopped' : c.ch === 'fg' ? c.ok ? ', good' : ', no good' : ''}</span></span></a>`;
   // a rate as a bar, with an upright line for the league
   const bar = (t, x, l, c = 'go') => `<div class="tb1"><b>${t}</b><b>${x[1] ? P(x) : 'None yet'}</b><span class="tr"><i class="${c}" style="width:${R(x) * 100}%"></i><u style="left:${R(l) * 100}%"></u></span><span class="mut sm">${x[0]} of ${x[1]}. NFL ${P(l)}</span></div>`;
   const sec = (id, t, s, body) => `<details class="ts" id="t-${id}"><summary><span><b>${t}</b><span class="mut sm">${s}</span></span></summary><div>${body}</div></details>`;
@@ -42,7 +42,7 @@ ${sec('tell', 'What gives them away', `Early downs: ${P(f.gun)} pass from shotgu
 ${sec('short', 'What they call in short yardage', `3rd and 4th & 1: ${runs} runs in ${all1} plays${o.snk[1] ? `, ${o.snk[1]} of them sneaks` : ''}`, `<p>${!o.snk[1] ? `The ${nk} have not run a sneak on 3rd or 4th & 1 this season. ` : ''}Bars show how often each one worked.</p>${bar('QB sneak', o.snk, L.one.snk)}${bar('Other runs', o.run, L.one.run)}${bar('Passes', o.pas, L.one.pas)}<p class="gap"><b>With 2 to go</b> it changes: ${t2.pas[1]} passes and ${t2.run[1] + t2.snk[1]} runs. The NFL passes ${Math.round(L.two.pas[1] / (L.two.pas[1] + L.two.run[1] + L.two.snk[1]) * 100)}% of the time.</p><p class="mut sm gap">These are small counts. How often a team sneaks tends to carry over. How well it works mostly does not. Sneaks: FTN Data via nflverse, CC BY-SA 4.0.</p>`)}
 ${sec('two', '2-point tries', d.try2.length ? `${d.try2.filter(x => x.ok).length} of ${d.try2.length} this season` : 'None yet this season', d.try2.length ? `<ul class="ul">${d.try2.map(x => `<li><b>Week ${x.w}, ${esc(x.op)}.</b> ${x.p === 'pass' ? 'Pass' : 'Run'}, ${x.ok ? 'good' : 'no good'}. <span class="mut">${esc(x.s.replace(/^.*?ATTEMPT\.\s*/, '').replace(/\s*ATTEMPT (SUCCEEDS|FAILS)\..*$/, '').replace(/\b\d+-(?=[A-Z])/g, ''))}</span></li>`).join('')}</ul>` : '<p>They have kicked after every touchdown.</p>')}
 ${sec('kick', 'Kicker and punter', [d.kick && d.kick.n, d.punt && d.punt[0]].filter(Boolean).map(esc).join(' and '), `${d.kick ? `<p><b>${esc(d.kick.n)}</b> has made ${d.kick.yr[0]} of ${d.kick.yr[1]} field goals this season. From 50 or more he is ${d.kick.far[0]} of ${d.kick.far[1]} since 2019, with a long of ${d.kick.lng}.</p>` : ''}${d.punt ? `<p class="gap"><b>${esc(d.punt[0])}</b> rates ${ord(d.punt[2])} of ${d.punt[3]} punters. ${Math.abs(d.punt[1]) < .1 ? 'His punts end up almost exactly where an average one would.' : `His punts end up about ${Math.abs(d.punt[1]).toFixed(1)} yards ${d.punt[1] > 0 ? 'better' : 'worse'} than average from the same spots.`} The gap between the best and worst punters is small, under 3 yards a punt.</p>` : ''}`)}
-${d.best.length || d.worst.length > 1 ? sec('calls', 'More of their calls', 'Best and worst this season', `${d.best.length ? `<h4>Right to go for it</h4>${d.best.map(c => call(c, d.tm)).join('')}` : ''}${d.worst.length > 1 ? `<h4>The next costliest</h4>${d.worst.slice(1).map(c => call(c, d.tm)).join('')}` : ''}`) : ''}
+${d.best.length || d.worst.length > 1 ? sec('calls', 'More of their calls', 'Best and worst this season', `${d.best.length ? `<h4>Our model agreed with going for it</h4>${d.best.map(c => call(c, d.tm)).join('')}` : ''}${d.worst.length > 1 ? `<h4>The next costliest</h4>${d.worst.slice(1).map(c => call(c, d.tm)).join('')}` : ''}`) : ''}
 <p class="mut sm gap">A clear go call is one where going for it is better by 2 points of win probability or more. Grades use what the coach knew, not how it turned out.</p>`;
   }
   const meta = (d, D) => [`${N[d.tm]} 4th down decisions and tendencies`, `How ${d.c} and the ${nick(d.tm)} decide on 4th down in ${D.season}: ${d.clear[0]} of ${d.clear[1]} clear go calls taken, plus formation tells, short yardage and 2-point tries.`];
