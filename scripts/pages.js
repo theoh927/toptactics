@@ -7,6 +7,7 @@ const ver=f=>crypto.createHash('md5').update(fs.readFileSync(f)).digest('hex').s
 const mi=src.indexOf('<main class="w">')+'<main class="w">'.length,fi=src.indexOf('<footer',mi),main=src.slice(mi,fi),first=main.indexOf('<section '),lead=main.slice(0,first);
 const S={};for(const x of main.slice(first).split(/(?=<section id=")/)){const id=x.match(/^<section id="(\w+)"/)[1];S[id]=x.trim()}
 S.accuracy=S.accuracy.replace('<div id="acc"></div>',()=>require('./acc_page.js')(JSON.parse(fs.readFileSync('accuracy.json'))));
+S.trend=S.trend.replace('<div id="cmb"></div>',()=>require('./trend_page.js')());
 {const J=f=>JSON.parse(fs.readFileSync(f));S.home=require('../home.js').html({acc:J('accuracy.json'),n:J('season.json').weeks.reduce((a,w)=>a+J(`weeks/${w}.json`).length,0)})}
 let head=src.slice(0,mi),foot=src.slice(fi);
 const views=JSON.stringify({titles:Object.fromEntries(Object.entries(T).map(([k,v])=>[k,v[0]])),sections:S});fs.writeFileSync('views.json',views);
@@ -16,7 +17,7 @@ function page(file,url,[title,desc],id,html,index=true){const full=title.include
  const h=`<title>${esc(full)}</title>\n<meta name="description" content="${esc(desc)}">\n<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">${index?`<link rel="canonical" href="${SITE+url}"><meta property="og:url" content="${SITE+url}">`:'<meta name="robots" content="noindex">'}`;
  const wait=['lab','live','calls','you'].includes(id),out=stamp(head.replace('<!--HEAD-->',h)+(wait?lead:lead.replace('<p id="load"','<p id="load" hidden'))+(html||S[id])+'\n'+foot).replace(wait?/^$/:new RegExp(`(<section id="${id}"[^>]*?) hidden`),'$1');
  fs.mkdirSync(require('path').dirname(file),{recursive:true});if(!fs.existsSync(file)||fs.readFileSync(file,'utf8')!==out)fs.writeFileSync(file,out);if(index)urls.push(url)}
-const F={live:'live',calls:'calls',lab:'fourth-down',worst:'worst-calls',averages:'averages',overtime:'overtime',clock:'end-of-half',penalties:'penalties',math:'math',tested:'what-matters',accuracy:'accuracy'};
+const F={live:'live',calls:'calls',lab:'fourth-down',worst:'worst-calls',averages:'averages',overtime:'overtime',clock:'end-of-half',penalties:'penalties',math:'math',tested:'what-matters',accuracy:'accuracy',trend:'coaches-and-the-math'};
 page('index.html','/',T.home,'home');
 for(const [id,f] of Object.entries(F))page(f+'.html','/'+f,T[id],id);
 page('record.html','/record',T.you,'you',null,false);
