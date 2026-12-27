@@ -265,7 +265,7 @@ window.FLAGS = (() => {
   const VW = ['week', 'about', 'quiz', 'calc', 'chart', 'season', 'coach', 'rules'], CALC = ['td', 'fg', 'any'], here = () => location.pathname.includes('penalties'); let cur = 'home';
   function view(v) {
     let c = v.startsWith('coach-') && v.slice(6); if (c && L && !one(c)) c = false, v = 'coach'; cur = v; const top = c ? 'coach' : v;
-    $('pd-home').hidden = v !== 'home'; $('pd-bk').hidden = v === 'home'; $('pd-bk').textContent = c ? 'Every coach' : 'Penalty Decisions';
+    $('pd-home').hidden = v !== 'home'; $('pd-r').hidden = v === 'home'; INFO.swap($('pd-r').querySelector('.wb'), 'pd_' + (c ? 'one' : v)); $('pd-bk').textContent = c ? 'Every coach' : 'Penalty Decisions';
     for (const x of VW) $('pv-' + x).hidden = x !== top; $('pc-l').hidden = !!c; $('pc-d').hidden = !c;
   }
   const url = v => v === 'home' ? location.pathname : location.pathname + '#flag-' + v;
