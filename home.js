@@ -20,11 +20,24 @@
   // T: { title, when, verdict, open }. A waiting 4th down comes first, then the games that are on, then the next kickoff
   function live(G, T) {
     const E = root.document?.getElementById('h-live'); if (!E) return; const on = G.filter(g => g.state === 'in'), calls = on.flatMap(g => g.calls.map(c => ({ c, g }))), wait = calls.filter(x => x.c.ch == null).at(-1), last = calls.filter(x => x.c.ch != null).sort((a, b) => String(a.c.wall || '').localeCompare(String(b.c.wall || ''))).at(-1);
-    let k = 'Live', b, d = '', go = 'Open Live', cls = ''; E.onclick = null; const score = g => esc(g.name.replace(' at ', ` ${g.score.split('-')[0]}, `) + ' ' + g.score.split('-')[1]);
+    const score = g => esc(g.name.replace(' at ', ` ${g.score.split('-')[0]}, `) + ' ' + g.score.split('-')[1]);
+    // several games at once: every score, always in the same order, so nothing moves under your thumb. A game turns yellow while a 4th down is waiting
+    let M = document.getElementById('h-multi'); if (!M) { M = document.createElement('div'); M.id = 'h-multi'; M.hidden = true; E.after(M) }
+    E.hidden = on.length > 1; M.hidden = !E.hidden;
+    if (E.hidden) {
+      const tile = g => {
+        const w = g.calls.filter(c => c.ch == null).at(-1), l = g.calls.filter(c => c.ch != null).sort((a, b) => String(a.wall || '').localeCompare(String(b.wall || ''))).at(-1);
+        return `<button type="button" data-g="${esc(g.id)}"${w ? ' class="now"' : ''}><b>${score(g)}</b><span>${w ? `${esc(w.tm)}: ${w.k === '2' ? 'kick or go for 2?' : esc(T.title(w).split(' at ')[0]) + '. Your call'}` : esc(g.err ? 'Feed problem, retrying' : g.detail || '')}</span><span class="hw2">${w ? esc(g.detail || '') : l ? `Last: ${esc(l.tm)}, ${esc(T.title(l))}` : 'No big decision yet'}</span></button>`;
+      };
+      const h = `<div class="hmt"><b>${on.length} games live</b><a href="/live">All live calls</a></div><div class="hmg">${on.map(tile).join('')}</div>`;
+      M.onclick = e => { const t = e.target.closest('button[data-g]'); if (t) { const g = on.find(x => x.id === t.dataset.g), w = g?.calls.filter(c => c.ch == null).at(-1); w ? T.open(w) : T.pick(t.dataset.g) } };
+      if (M.dataset.h !== h) { const f = document.activeElement?.dataset?.g; M.dataset.h = h; M.innerHTML = h; if (f) M.querySelector(`[data-g="${f}"]`)?.focus() } return;
+    }
+    let k = 'Live', b, d = '', go = 'Open Live', cls = ''; E.onclick = null;
     if (wait) { cls = 'now'; k = wait.c.k === '2' ? 'Try after a touchdown' : '4th down'; b = `${esc(wait.c.tm)}: ${esc(T.title(wait.c))}`; d = esc(T.when(wait.c)) + '. ' + score(wait.g); go = 'Make your call'; E.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); T.open(wait.c) } }
-    else if (on.length) { cls = 'on'; k = 'Live now'; b = on.length === 1 ? `${score(on[0])} <small>${esc(on[0].detail || '')}</small>` : `${on.length} games on`; d = last ? `Latest: ${esc(last.c.tm)}, ${esc(T.title(last.c))}. ${T.verdict(last.c)}` : 'The first big decision will show up here' }
+    else if (on.length) { cls = 'on'; k = 'Live now'; b = `${score(on[0])} <small>${esc(on[0].detail || '')}</small>`; d = last ? `Latest: ${esc(last.c.tm)}, ${esc(T.title(last.c))}. ${T.verdict(last.c)}` : 'The first big decision will show up here' }
     else { const nx = G.filter(g => g.state === 'pre' && new Date(g.date) > Date.now() - 36e5).sort((a, b) => new Date(a.date) - new Date(b.date))[0];
-      if (nx) { const t = new Date(nx.date), today = t.toDateString() === new Date().toDateString(); k = 'Next game'; b = esc(nx.name); d = `${today ? 'Today' : t.toLocaleDateString([], { weekday: 'long' })} at ${t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Every big decision, graded as it happens`; go = 'See the latest calls' } else return }
+      if (nx) { const t = new Date(nx.date), today = t.toDateString() === new Date().toDateString(); const same = G.filter(g => g.state === 'pre' && g.date === nx.date).length; k = same > 1 ? 'Next up' : 'Next game'; b = same > 1 ? `${same} games at once` : esc(nx.name); d = `${today ? 'Today' : t.toLocaleDateString([], { weekday: 'long' })} at ${t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Every big decision, graded as it happens`; go = 'See the latest calls' } else return }
     const h = `<span class="hk">${k}</span><b>${b}</b><span class="hd">${d}</span><i>${go}</i>`; E.className = cls; if (E.dataset.h !== h) { E.dataset.h = h; E.innerHTML = h }
   }
   if (root.document) {

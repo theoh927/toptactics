@@ -3,7 +3,7 @@ const fs = require('fs'), J = f => JSON.parse(fs.readFileSync(f));
 module.exports = () => {
   const H = J('trend.json'), I = J('season.json'), S = I.season, W = I.weeks, all = W.flatMap(w => J(`weeks/${w}.json`)).filter(x => x.wp >= .05 && x.wp <= .95);
   const F = all.filter(x => x.k === '4').map(x => ({ ...x, e: x.e0 ?? x.e })), G = F.filter(x => x.e >= .02), T = all.filter(x => x.k === '2' && x.e >= .01), R = (a, f) => [a.filter(f).length, a.length], go = x => x.ch === 'go', two = x => x.ch === 'two';
-  const now = R(G, go), N = J('penalties.json').filter(p => p.se === S && p.k === 'p' && Math.abs(p.edge) >= .01), pen = R(N, p => p.ch === p.best), tw = R(T, two), add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+  const now = R(G, go), N = J('penalties.json').filter(p => p.se === S && p.k === 'p' && !p.run && Math.abs(p.edge) >= .01), pen = R(N, p => p.ch === p.best), tw = R(T, two), add = (a, b) => [a[0] + b[0], a[1] + b[1]];
   const pc = a => a[1] ? Math.round(a[0] / a[1] * 100) : 0, P = a => pc(a) + '%', n = x => x.toLocaleString('en-US'), of = a => `<span class="mut sm">${n(a[0])} of ${n(a[1])}</span>`;
   const last = W.at(-1), wk = last > 18 ? 'the playoffs' : 'week ' + last, yrs = { ...H.go, [S]: now }, Y = Object.keys(yrs);
   const chart = `<div class="cy lg" role="img" aria-label="${Y.map(y => `${y}: ${P(yrs[y])}`).join(', ')}">${Y.map(y => `<div${+y === S ? ' class="now"' : ''} title="${y}: ${n(yrs[y][0])} of ${n(yrs[y][1])}"><b>${P(yrs[y])}</b><i style="height:${pc(yrs[y]) * 2}px"></i><span>'${y.slice(2)}</span></div>`).join('')}</div>`;

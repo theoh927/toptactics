@@ -72,9 +72,12 @@
   // grade a real choice. k: p accept or decline, f made field goal, x good extra point, t foul on a touchdown. The team that was fouled chooses
   // A: accept, take the points off or go for 2. B: decline, keep the points or kick. Win chances for the team that chooses
   const r4 = x => +x.toFixed(4);
+  const HOLD = /^(Offensive Holding|Tripping|Illegal Use of Hands)$/;
   function grade(r) {
     const G = root.ENGINE.game({ fix: 1, spread: r.spread, total: r.total, home: r.home, outdoors: r.out, recv2h: r.recv, pt: r.pt, dt: r.dt, a: r.a || (r.se && r.se < 2025 ? null : { b: 1 }) }); let v; r.me = r.tm;
-    if (r.k === 'p') { v = flag(G, r, r.gain, { by: r.by, yds: r.yds, first: r.first }, r.at); const w = x => r4(r.by === 'off' ? 1 - x : x); r.acc = v.acc; r.dec = v.dec; r.A = w(v.A); r.B = w(v.B); if (r.by === 'off') r.me = r.op; r.best = v.best; }
+    if (r.k === 'p') { v = flag(G, r, r.gain, { by: r.by, yds: r.yds, first: r.first }, r.at); const w = x => r4(r.by === 'off' ? 1 - x : x); r.acc = v.acc; r.dec = v.dec; r.A = w(v.A); r.B = w(v.B); if (r.by === 'off') r.me = r.op; r.best = v.best;
+      // a declined hold: the play-by-play does not say where it was. We use the line, which is right 96% of the time on passes. alt: how much better accepting was if it happened as far down the field as it could have
+      if (r.by === 'off' && r.ch === 'decline' && r.gain > 0 && HOLD.test(r.foul)) { const b = r.yl - r.gain, y = cl(Math.round(b + Math.min(10, (100 - b) / 2)), 1, 99), one = y <= r.yl - r.ytg, u = flag(G, r, r.gain, { by: r.by, yds: r.yds, first: r.first }, { dn: one ? 1 : r.dn, ytg: one ? 10 : r.ytg + y - r.yl, yl: y }); r.alt = r4(u.B - u.A); } }
     else if (r.k === 'f') { v = fieldgoal(G, r, r.yds, r.first, r.ko, r.at); r.acc = v.acc; r.A = r4(v.take); r.B = r4(v.keep); r.best = v.best; }
     else if (r.k === 'x') { v = during(G, r, r.yds); r.A = r4(v.go); r.B = r4(v.keep); r.sw = r4(.08 * (v.w2 - v.w0)); r.best = v.best === 'two' ? 'take' : 'keep'; }
     else { v = touchdown(G, r); r.A = r4(v.go); r.B = r4(v.kick); r.sw = r4(.08 * (v.w2 - v.w0)); r.best = v.best; }

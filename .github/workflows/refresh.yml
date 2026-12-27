@@ -47,6 +47,7 @@ jobs:
           python scripts/clock.py && node scripts/clock.js || echo 'no clock review today'
           python scripts/team_pages.py
           python scripts/penalties.py && node scripts/penalties.js || echo 'no penalties today'
+          python scripts/swings.py && node scripts/swings.js || echo 'no swings today'
           node scripts/pages.js
       - name: Check the model makes sense
         run: |
@@ -56,7 +57,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add status.json held.json weeks coaches.json season.json context.json plays.bin spots.json otgames.json league.json kickers.json teams.json defense.json qbs.json accuracy.json hourly.json ours.json penalties.json timeouts.json clock.json late.json teampages.json views.json app.js team.js sitemap.xml '*.html' teams learn
+          git add status.json held.json weeks coaches.json season.json context.json plays.bin spots.json otgames.json league.json kickers.json teams.json defense.json qbs.json accuracy.json hourly.json ours.json penalties.json swings.json timeouts.json clock.json late.json teampages.json views.json app.js team.js sitemap.xml '*.html' teams learn
           git diff --cached --quiet || (git commit -m "Refresh season data" && git pull --rebase && git push)
       - name: Tell Theo about anything that needs a look
         env: { GH_TOKEN: "${{ github.token }}" }
