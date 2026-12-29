@@ -244,3 +244,4 @@ main>section{scroll-margin-top:300px}
 #lst .pnav button:first-child{grid-column:1/-1}
 #rsk .rk{display:block}#rsk .rk+.rk{margin-top:8px}.tu{list-style:none;padding:0;margin:8px 0 0}.tu li{padding:8px 0;border-top:1px solid var(--line,#8884)}
 #rsk{margin-top:12px}#rsk+#why1{margin-top:12px}
+#hr{margin-top:10px;padding:10px 14px;border-left:4px solid #ffd23c;background:var(--soft);border-radius:0 6px 6px 0}
